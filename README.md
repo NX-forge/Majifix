@@ -7,6 +7,7 @@ MajiFix is a mobile-first repair coordination platform for rural water points. I
 ## Product scope
 
 ### Included in this repository
+
 - Email/password authentication using Better Auth.
 - Email verification and password reset/recovery.
 - Account lifecycle: `PENDING`, `ACTIVE`, `SUSPENDED`.
@@ -32,9 +33,11 @@ MajiFix is a mobile-first repair coordination platform for rural water points. I
 - Unit tests for priority scoring, water-point access policy and water-point validation.
 
 ### Deliberately out of the first MVP
+
 SMS/USSD, WhatsApp, live technician matching, AI diagnosis, IoT telemetry, parts inventory and payments. Add these only after the core workflow is validated.
 
 ## Technology
+
 - Next.js App Router and React
 - TypeScript
 - PostgreSQL
@@ -48,6 +51,7 @@ SMS/USSD, WhatsApp, live technician matching, AI diagnosis, IoT telemetry, parts
 Prisma 7 is used here because the current Prisma Better Auth guide documents the Prisma adapter path against Prisma 7. Prisma 8 is a release candidate in the current documentation and the Prisma guide notes that the Better Auth Prisma adapter path is not yet available for Prisma 8.
 
 ## Requirements
+
 - Node.js 24 LTS recommended (Node 22.12+ also meets the current Prisma Better Auth guide requirements).
 - pnpm 10 or newer.
 - Docker Desktop or a local PostgreSQL 16/17 database.
@@ -144,10 +148,11 @@ Never expose this command through a public route or run it with an untrusted ema
 The promotion script writes an audit record. Never expose this command through a public route or run it with an untrusted email address.
 
 ## Demo accounts
+
 After seeding, the following accounts are created. All use the password set in `SEED_DEMO_PASSWORD`.
 
 | Role | Email |
-|---|---|
+| --- | --- |
 | Admin | `admin@demo.majifix.local` |
 | Operator | `operator@demo.majifix.local` |
 | Technician | `technician@demo.majifix.local` |
@@ -169,7 +174,7 @@ These accounts are for local demonstration only. Do not seed them into a public 
 ## Priority rules
 
 | Signal | Points |
-|---|---:|
+| --- | ---: |
 | 50–199 people affected | 1 |
 | 200–499 people affected | 2 |
 | 500+ people affected | 3 |
@@ -218,13 +223,14 @@ The project includes unit tests for priority scoring and access-control policies
 7. Disable demo seeding and remove demo accounts before public launch.
 8. Configure Resend with a verified sender domain before opening public registration.
 9. Configure the exact production origin in `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL` and `BETTER_AUTH_TRUSTED_ORIGINS`.
-9. Set up error monitoring, structured logs, backups, restore drills and an incident contact.
+10. Set up error monitoring, structured logs, backups, restore drills and an incident contact.
 
 Do not run `prisma migrate dev` against production. Use `prisma migrate deploy`.
 
 ## Security and operational work before a real pilot
 
 This repository is a substantial MVP foundation, not a security certification or a completed field deployment. Before collecting real community data:
+
 - Validate email delivery, account approval and password recovery with the production email provider.
 - Add rate limiting to public write endpoints in addition to the Better Auth authentication endpoints.
 - Add CSRF/origin review, security headers, abuse monitoring and upload controls before accepting evidence files.
@@ -276,7 +282,6 @@ majifix/
 
 The generated repository provides the initial full-stack MVP code and operational workflow. It has not been connected to your production database, deployed, independently penetration-tested or field-validated. Run the quality checks in your environment, then work through the pre-pilot checklist before real use.
 
-
 ## Repair management
 
 See [`docs/REPAIR_MANAGEMENT.md`](docs/REPAIR_MANAGEMENT.md) for technician assignment, job acceptance, cost estimates, delay tracking, evidence handling and restoration handover. The Phase 5 verification checklist is in [`docs/PHASE_5_ACCEPTANCE.md`](docs/PHASE_5_ACCEPTANCE.md).
@@ -285,11 +290,9 @@ See [`docs/REPAIR_MANAGEMENT.md`](docs/REPAIR_MANAGEMENT.md) for technician assi
 
 MajiFix includes role-scoped operational analytics. Administrators see platform-wide activity, operators see their assigned water points, technicians see their assigned repair work, and community users see their own submitted reports. Date filters use `Africa/Nairobi` calendar dates. See [`docs/ANALYTICS.md`](docs/ANALYTICS.md) for metric definitions, access scope, data limitations and verification steps.
 
-
 ## Notifications
 
 MajiFix includes an in-app notification centre, per-user delivery preferences, and an authenticated email dispatch endpoint. See [Notification documentation](docs/NOTIFICATIONS.md) for event coverage, the named Phase 7 migration command, and scheduler setup.
-
 
 ## Phase 8: testing and security
 
@@ -318,7 +321,6 @@ Phase 9 refreshes the public landing page, shared application navigation and das
 The interface includes a skip-to-content link, keyboard focus styles, active-route indicators, reduced-motion support, responsive forms and horizontally scrollable data tables on small screens. No Prisma schema changes were needed.
 
 See [Phase 9 acceptance](docs/PHASE_9_ACCEPTANCE.md) for the completed scope and local verification commands.
-
 
 ## Deployment and production readiness
 

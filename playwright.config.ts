@@ -3,8 +3,8 @@ import { config as loadEnv } from "dotenv";
 
 loadEnv({ path: process.env.E2E_ENV_FILE ?? ".env.test" });
 
-const externalBaseUrl = process.env.E2E_BASE_URL;
-const baseURL = externalBaseUrl ?? "http://127.0.0.1:3000";
+const externalBaseUrl = process.env.E2E_BASE_URL?.trim() || undefined;
+const baseURL = externalBaseUrl ?? "http://127.0.0.1:3100";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -23,7 +23,7 @@ export default defineConfig({
   },
   ...(externalBaseUrl ? {} : {
     webServer: {
-      command: "pnpm dev --hostname 127.0.0.1",
+      command: "pnpm dev --hostname 127.0.0.1 --port 3100",
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

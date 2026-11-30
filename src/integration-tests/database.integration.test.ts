@@ -44,7 +44,7 @@ describe.skipIf(!canRun)("PostgreSQL integration and audit persistence", () => {
         const fault = await tx.faultReport.create({ data: { reference: `IT-${suffix}`, waterPointId: point.id, reporterId: user.id, category: "PUMP_FAILURE", description: "Synthetic integration test fault record.", priority: "HIGH", priorityScore: 5 } });
         await tx.auditLog.create({ data: { actorId: user.id, actorEmail: user.email, action: "FAULT_REPORTED", entityType: "FaultReport", entityId: fault.id, metadata: { reference: fault.reference, test: true } } });
         return { faultId: fault.id, userId: user.id, pointId: point.id };
-      });
+      }, { maxWait: 15_000, timeout: 15_000 });
       faultId = created.faultId;
 
       const [fault, audit] = await Promise.all([

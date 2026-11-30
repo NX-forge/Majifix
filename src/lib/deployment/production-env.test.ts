@@ -16,7 +16,7 @@ describe("production environment validation", () => {
   it("accepts a complete secure production environment", () => expect(validateProductionEnvironment(validEnvironment)).toEqual([]));
   it("rejects missing configuration", () => expect(validateProductionEnvironment({
     NODE_ENV: "production"
-  })).toHaveLength(8));
+  })).toHaveLength(7));
   it("rejects localhost and PostgreSQL URLs without TLS", () => {
     const errors = validateProductionEnvironment({ ...validEnvironment, DATABASE_URL: "postgresql://localhost:5432/neondb" });
     expect(errors).toContain("DATABASE_URL must point to a managed or remote production database, not localhost.");

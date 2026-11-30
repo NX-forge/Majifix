@@ -16,7 +16,7 @@ export default function PrivacyPage() {
       </section>
       <section className="card">
         <h2>Why information is used</h2>
-        <p className="muted">Information supports account access, fault triage, repair coordination, restoration confirmation, service reporting, security monitoring and communication about a user's repair reports or assignments.</p>
+        <p className="muted">Information supports account access, fault triage, repair coordination, restoration confirmation, service reporting, security monitoring and communication about a user&apos;s repair reports or assignments.</p>
       </section>
       <section className="card">
         <h2>Access and protection</h2>
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
         <h2>Requests about your information</h2>
         <p className="muted">For a request to access, correct or delete personal information, contact the MajiFix administrator responsible for your account. Requests must be reviewed against account security, active repair workflows, audit requirements and applicable data-protection obligations before action is taken.</p>
       </section>
-      <div className="notice">This page describes the application's current data handling. The organisation operating MajiFix must identify its data controller, publish official contact details, document its lawful basis and review this notice with qualified privacy counsel before collecting real community data.</div>
+      <div className="notice">This page describes the application&apos;s current data handling. The organisation operating MajiFix must identify its data controller, publish official contact details, document its lawful basis and review this notice with qualified privacy counsel before collecting real community data.</div>
     </div>
   </>;
 }

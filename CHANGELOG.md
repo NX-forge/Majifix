@@ -137,3 +137,11 @@
 - Added responsive table, form, card and footer treatments, plus reduced-motion support.
 - Added Playwright coverage for mobile navigation behavior.
 - No Prisma schema changes; no database migration required.
+
+## [1.9.0] - Phase 10: Deployment and Production Readiness
+
+- Added a database-backed readiness endpoint at `/api/health` with safe failure responses.
+- Added production environment validation for PostgreSQL TLS, canonical HTTPS origins, authentication secrets, Resend and notification worker credentials.
+- Added GitHub Actions quality checks, Vercel configuration, production Docker Compose and a multi-stage Docker build.
+- Added release, deployment, backup, monitoring and rollback runbooks.
+- No Prisma schema changes or database migrations.
