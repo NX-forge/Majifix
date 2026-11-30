@@ -111,7 +111,7 @@ pnpm build
 - `pnpm security:audit` checks production dependency advisories.
 - `pnpm db:retention:report` previews eligible data without deleting it. Execute cleanup only after reviewing the report.
 
-See [Phase 8 acceptance](./PHASE_8_ACCEPTANCE.md) for setup, environment variables and release gates.
+Copy `.env.test.example` to `.env.test` and point `DATABASE_URL` and `TEST_DATABASE_URL` at a dedicated disposable database whose name ends in `_test` or `-test`. Apply the committed migrations before integration tests. For browser tests, install Chromium with `pnpm exec playwright install chromium`; seed the test database and set `E2E_WORKFLOW_FAULT_ID` to exercise the full repair workflow. Never use production credentials or data for automated tests.
 
 ## Phase 9 UI coverage
 

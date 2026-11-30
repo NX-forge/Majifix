@@ -271,9 +271,10 @@ majifix/
 - [Authentication and account access](docs/AUTHENTICATION.md)
 - [Water-point registry](docs/WATER_POINTS.md)
 - [Fault reporting and prioritisation](docs/FAULT_REPORTING.md)
-- [Phase 4 acceptance checklist](docs/PHASE_4_ACCEPTANCE.md)
 - [Repair management](docs/REPAIR_MANAGEMENT.md)
-- [Phase 5 acceptance checklist](docs/PHASE_5_ACCEPTANCE.md)
+- [Analytics](docs/ANALYTICS.md)
+- [Notifications](docs/NOTIFICATIONS.md)
+- [User experience and accessibility](docs/USER_EXPERIENCE.md)
 - [Testing strategy](docs/TESTING.md)
 - [Demo walkthrough](docs/DEMO_GUIDE.md)
 - [Operations runbook](docs/OPERATIONS.md)
@@ -284,7 +285,7 @@ The generated repository provides the initial full-stack MVP code and operationa
 
 ## Repair management
 
-See [`docs/REPAIR_MANAGEMENT.md`](docs/REPAIR_MANAGEMENT.md) for technician assignment, job acceptance, cost estimates, delay tracking, evidence handling and restoration handover. The Phase 5 verification checklist is in [`docs/PHASE_5_ACCEPTANCE.md`](docs/PHASE_5_ACCEPTANCE.md).
+See [`docs/REPAIR_MANAGEMENT.md`](docs/REPAIR_MANAGEMENT.md) for technician assignment, job acceptance, cost estimates, delay tracking, evidence handling and restoration handover.
 
 ## Analytics
 
@@ -312,7 +313,7 @@ Install Playwright Chromium with `pnpm exec playwright install chromium`. Copy `
 
 Data retention is dry-run by default. Run `pnpm db:retention:report` to inspect eligible records. Only run `pnpm db:retention:execute` after review. Production deletion also requires `RETENTION_MAINTENANCE_CONFIRM=DELETE_EXPIRED_DATA`. Fault, repair, evidence and audit records are excluded from automatic deletion.
 
-Read [Phase 8 acceptance](docs/PHASE_8_ACCEPTANCE.md), [Security](docs/SECURITY.md) and [Privacy](/privacy) before a pilot.
+Read [Testing](docs/TESTING.md), [Security](docs/SECURITY.md) and [Privacy](/privacy) before a pilot.
 
 ## Phase 9: interface and user experience
 
@@ -320,8 +321,8 @@ Phase 9 refreshes the public landing page, shared application navigation and das
 
 The interface includes a skip-to-content link, keyboard focus styles, active-route indicators, reduced-motion support, responsive forms and horizontally scrollable data tables on small screens. No Prisma schema changes were needed.
 
-See [Phase 9 acceptance](docs/PHASE_9_ACCEPTANCE.md) for the completed scope and local verification commands.
+See [User experience](docs/USER_EXPERIENCE.md) for navigation and accessibility behavior.
 
 ## Deployment and production readiness
 
-See [Phase 10 deployment guide](docs/DEPLOYMENT.md), [operations runbook](docs/OPERATIONS.md), and [Phase 10 acceptance checklist](docs/PHASE_10_ACCEPTANCE.md). The project includes a Vercel configuration, multi-stage Dockerfile, production Docker Compose file, database readiness endpoint, production environment preflight, and GitHub Actions quality workflow. Production deployment still requires your hosting account, Neon production credentials, verified Resend sender, domain, backup policy, and the authoritative Prisma migration history.
+See the [deployment guide](docs/DEPLOYMENT.md) and [operations runbook](docs/OPERATIONS.md). The project includes a Vercel configuration, multi-stage Dockerfile, production Docker Compose file, database readiness endpoint, production environment preflight and GitHub Actions quality workflow. Production deployment still requires your hosting account, Neon production credentials, verified Resend sender, domain and backup policy. Confirm that the committed migration history matches the production database before release.
