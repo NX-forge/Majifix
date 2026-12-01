@@ -37,9 +37,9 @@ function readWaterPointForm(formData: FormData) {
     latitude: formString(formData, "latitude"),
     longitude: formString(formData, "longitude"),
     peopleServed: formString(formData, "peopleServed"),
-    servesSchool: formBool(formData, "servesSchool"),
-    servesHealthFacility: formBool(formData, "servesHealthFacility"),
-    alternativeWaterAvailable: formBool(formData, "alternativeWaterAvailable"),
+    servesSchool: formString(formData, "servesSchool"),
+    servesHealthFacility: formString(formData, "servesHealthFacility"),
+    alternativeWaterAvailable: formString(formData, "alternativeWaterAvailable"),
     notes: formString(formData, "notes"),
   };
 }

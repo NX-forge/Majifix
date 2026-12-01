@@ -37,6 +37,9 @@ export default async function WaterPointDetail({ params, searchParams }: { param
   const canManage = canManageWaterPoint({ role: user.role, userId: user.id, operatorId: point.operatorId });
   const activeFaultCount = canManage ? await prisma.faultReport.count({ where: { waterPointId: point.id, status: { notIn: ["RESTORED", "REJECTED", "CANCELLED"] } } }) : 0;
   const location = [point.community, point.subCounty, point.county].filter(Boolean).join(", ");
+  const sourceData = canManage && point.sourceData && typeof point.sourceData === "object" && !Array.isArray(point.sourceData)
+    ? Object.entries(point.sourceData as Record<string, unknown>).filter(([key, value]) => value !== "" && value !== null && value !== undefined && !/manager|phone|email|contact/i.test(key))
+    : [];
 
   return <>
     <div className="page-head">
@@ -49,24 +52,25 @@ export default async function WaterPointDetail({ params, searchParams }: { param
     {error && <div className="notice error" role="alert">{statusErrors[error] ?? "The requested action could not be completed."}</div>}
     <div className="split">
       <section className="card">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}><h2 style={{ margin: 0 }}>Water-point details</h2><span className={`pill ${point.status === "OPERATIONAL" ? "pill-restored" : point.status === "NON_OPERATIONAL" ? "pill-critical" : ""}`}>{point.status.replaceAll("_", " ")}</span></div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}><h2 style={{ margin: 0 }}>Water-point details</h2><span className={`pill ${point.status === "OPERATIONAL" ? "pill-restored" : point.status === "NON_OPERATIONAL" ? "pill-critical" : ""}`}>{point.status === "UNKNOWN" ? "Not verified" : point.status.replaceAll("_", " ")}</span></div>
         {[
           ["Unique code", point.code],
           ["Infrastructure type", point.type.replaceAll("_", " ")],
           ["County", point.county],
           ["Sub-county", point.subCounty || "Not recorded"],
           ["Community / village", point.community || "Not recorded"],
-          ["Estimated people served", point.peopleServed.toLocaleString("en-KE")],
+          ["Estimated people served", point.peopleServed === null ? "Not recorded" : point.peopleServed.toLocaleString("en-KE")],
           ["Assigned operator", point.operator ? `${point.operator.name} (${point.operator.email})` : "Unassigned"],
-          ["School served", point.servesSchool ? "Yes" : "No"],
-          ["Health facility served", point.servesHealthFacility ? "Yes" : "No"],
-          ["Alternative water", point.alternativeWaterAvailable ? "Available" : "Not available"],
+          ["School served", point.servesSchool === null ? "Not recorded" : point.servesSchool ? "Yes" : "No"],
+          ["Health facility served", point.servesHealthFacility === null ? "Not recorded" : point.servesHealthFacility ? "Yes" : "No"],
+          ["Alternative water", point.alternativeWaterAvailable === null ? "Not recorded" : point.alternativeWaterAvailable ? "Available" : "Not available"],
           ["Coordinates", point.latitude !== null && point.longitude !== null ? `${point.latitude}, ${point.longitude}` : "Not recorded"],
           ["Registered", new Intl.DateTimeFormat("en-KE", { dateStyle: "medium" }).format(point.createdAt)],
           ["Last updated", new Intl.DateTimeFormat("en-KE", { dateStyle: "medium" }).format(point.updatedAt)],
         ].map(([label, value]) => <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: 14, padding: "11px 0", borderBottom: "1px solid #edf2f7", fontSize: 13 }}><span className="muted">{label}</span><strong style={{ textAlign: "right" }}>{value}</strong></div>)}
         {point.latitude !== null && point.longitude !== null && <p style={{ margin: "14px 0 0", fontSize: 13 }}><a href={`https://www.openstreetmap.org/?mlat=${point.latitude}&mlon=${point.longitude}#map=16/${point.latitude}/${point.longitude}`} target="_blank" rel="noreferrer" style={{ color: "var(--blue)", fontWeight: 700 }}>View location on OpenStreetMap ↗</a></p>}
         {point.notes && <div style={{ marginTop: 18 }}><h3 style={{ fontSize: 14 }}>Operational notes</h3><p className="muted" style={{ whiteSpace: "pre-wrap", fontSize: 13, lineHeight: 1.6 }}>{point.notes}</p></div>}
+        {sourceData.length > 0 && <details style={{ marginTop: 18 }}><summary style={{ cursor: "pointer", fontWeight: 700 }}>Source survey data</summary><p className="muted" style={{ fontSize: 12 }}>Source status and measurements are shown as supplied. They are not a current field verification.</p><div className="table-wrap"><table><tbody>{sourceData.map(([key, value]) => <tr key={key}><th scope="row" style={{ textAlign: "left" }}>{key}</th><td>{typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? String(value) : JSON.stringify(value)}</td></tr>)}</tbody></table></div><p className="muted" style={{ fontSize: 11 }}>Source: {point.sourceDataset}, row {point.sourceRowNumber}</p></details>}
       </section>
       <div className="grid" style={{ alignContent: "start" }}>
         {canManage && <section className="card">

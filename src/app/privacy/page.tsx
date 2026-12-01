@@ -37,6 +37,10 @@ export default function PrivacyPage() {
         <h2>Requests about your information</h2>
         <p className="muted">For a request to access, correct or delete personal information, contact the MajiFix administrator responsible for your account. Requests must be reviewed against account security, active repair workflows, audit requirements and applicable data-protection obligations before action is taken.</p>
       </section>
+      <section className="card">
+        <h2>Map display</h2>
+        <p className="muted">When you open water-point map view, your browser requests map tiles from OpenStreetMap. Those requests include the map areas being viewed. MajiFix does not request your device location for this map; point markers use coordinates stored in the registry.</p>
+      </section>
       <div className="notice">This page describes the application&apos;s current data handling. The organisation operating MajiFix must identify its data controller, publish official contact details, document its lawful basis and review this notice with qualified privacy counsel before collecting real community data.</div>
     </div>
   </>;

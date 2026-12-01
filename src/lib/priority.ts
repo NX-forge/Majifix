@@ -3,8 +3,8 @@ import type { PriorityLevel } from "@/generated/prisma/client";
 export type PriorityInput = {
   peopleAffected: number;
   downtimeHours: number;
-  servesSchool: boolean;
-  servesHealthFacility: boolean;
+  servesSchool: boolean | null;
+  servesHealthFacility: boolean | null;
   alternativeWaterAvailable: boolean;
   allServiceInterrupted: boolean;
 };
@@ -38,8 +38,10 @@ export function calculatePriority(input: PriorityInput): {
     add("population", "People affected", 1, "50–199 people affected");
   }
 
-  if (input.servesHealthFacility) add("health", "Health facility served", 3, "The water point serves a health facility");
-  if (input.servesSchool) add("school", "School served", 2, "The water point serves a school");
+  if (input.servesHealthFacility === true) add("health", "Health facility served", 3, "The water point serves a health facility");
+  else if (input.servesHealthFacility === null) factors.push({ key: "health-unknown", label: "Health facility link not recorded", points: 0, explanation: "This water point has not been checked for a health-facility connection" });
+  if (input.servesSchool === true) add("school", "School served", 2, "The water point serves a school");
+  else if (input.servesSchool === null) factors.push({ key: "school-unknown", label: "School link not recorded", points: 0, explanation: "This water point has not been checked for a school connection" });
 
   if (input.downtimeHours >= 72) {
     add("downtime", "Downtime", 3, "Service interruption has lasted at least 72 hours");

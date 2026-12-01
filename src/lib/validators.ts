@@ -19,10 +19,10 @@ export const waterPointSchema = z.object({
   community: z.string().trim().max(100).optional().or(z.literal("")),
   latitude: z.preprocess((value) => typeof value === "string" && value.trim() === "" ? undefined : value, z.coerce.number().min(-4.8).max(5.5).optional()),
   longitude: z.preprocess((value) => typeof value === "string" && value.trim() === "" ? undefined : value, z.coerce.number().min(33.5).max(42.5).optional()),
-  peopleServed: z.coerce.number().int().min(0).max(1000000),
-  servesSchool: z.coerce.boolean(),
-  servesHealthFacility: z.coerce.boolean(),
-  alternativeWaterAvailable: z.coerce.boolean(),
+  peopleServed: z.preprocess((value) => value === "" || value === null || value === undefined ? null : value, z.coerce.number().int().min(0).max(1000000).nullable()),
+  servesSchool: z.preprocess((value) => value === "yes" || value === true ? true : value === "no" || value === false ? false : value === "unknown" || value === "" || value === null || value === undefined ? null : value, z.boolean().nullable()),
+  servesHealthFacility: z.preprocess((value) => value === "yes" || value === true ? true : value === "no" || value === false ? false : value === "unknown" || value === "" || value === null || value === undefined ? null : value, z.boolean().nullable()),
+  alternativeWaterAvailable: z.preprocess((value) => value === "yes" || value === true ? true : value === "no" || value === false ? false : value === "unknown" || value === "" || value === null || value === undefined ? null : value, z.boolean().nullable()),
   notes: z.string().trim().max(2000).optional().or(z.literal("")),
 }).superRefine((value, context) => {
   const hasLatitude = value.latitude !== undefined;

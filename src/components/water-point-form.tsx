@@ -53,7 +53,8 @@ export function WaterPointForm({ action, submitLabel, waterPoint, operators = []
         </div>}
         <div className="field">
           <label htmlFor="peopleServed">Estimated people served</label>
-          <input id="peopleServed" name="peopleServed" type="number" min="0" max="1000000" defaultValue={waterPoint?.peopleServed ?? 0} required />
+          <input id="peopleServed" name="peopleServed" type="number" min="0" max="1000000" defaultValue={waterPoint?.peopleServed ?? ""} />
+          <small className="muted">Leave blank if this estimate is not available.</small>
         </div>
         <div className="field">
           <label htmlFor="latitude">Latitude (optional)</label>
@@ -65,9 +66,9 @@ export function WaterPointForm({ action, submitLabel, waterPoint, operators = []
           <small className="muted">For Kenya, provide both coordinates or leave both blank.</small>
         </div>
         <div className="field" style={{ gap: 12, justifyContent: "center" }}>
-          <label className="checkbox"><input name="servesSchool" type="checkbox" defaultChecked={waterPoint?.servesSchool ?? false} /> Serves a school</label>
-          <label className="checkbox"><input name="servesHealthFacility" type="checkbox" defaultChecked={waterPoint?.servesHealthFacility ?? false} /> Serves a health facility</label>
-          <label className="checkbox"><input name="alternativeWaterAvailable" type="checkbox" defaultChecked={waterPoint?.alternativeWaterAvailable ?? true} /> Alternative water is available</label>
+          <label htmlFor="servesSchool">School served</label><select id="servesSchool" name="servesSchool" defaultValue={waterPoint?.servesSchool === true ? "yes" : waterPoint?.servesSchool === false ? "no" : "unknown"}><option value="unknown">Not recorded</option><option value="yes">Yes</option><option value="no">No</option></select>
+          <label htmlFor="servesHealthFacility">Health facility served</label><select id="servesHealthFacility" name="servesHealthFacility" defaultValue={waterPoint?.servesHealthFacility === true ? "yes" : waterPoint?.servesHealthFacility === false ? "no" : "unknown"}><option value="unknown">Not recorded</option><option value="yes">Yes</option><option value="no">No</option></select>
+          <label htmlFor="alternativeWaterAvailable">Alternative water available</label><select id="alternativeWaterAvailable" name="alternativeWaterAvailable" defaultValue={waterPoint?.alternativeWaterAvailable === true ? "yes" : waterPoint?.alternativeWaterAvailable === false ? "no" : "unknown"}><option value="unknown">Not recorded</option><option value="yes">Yes</option><option value="no">No</option></select>
         </div>
         <div className="field full">
           <label htmlFor="notes">Additional notes (optional)</label>

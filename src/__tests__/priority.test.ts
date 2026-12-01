@@ -32,6 +32,12 @@ describe("calculatePriority", () => {
     expect(result.factors).toHaveLength(0);
   });
 
+  it("shows unrecorded facility links without assigning points", () => {
+    const result = calculatePriority({ ...baseInput, servesSchool: null, servesHealthFacility: null });
+    expect(result.score).toBe(0);
+    expect(result.factors.map((factor) => factor.key)).toEqual(["health-unknown", "school-unknown"]);
+  });
+
   it("marks moderate impact high at the documented threshold", () => {
     const result = calculatePriority({ ...baseInput, peopleAffected: 250, downtimeHours: 24 });
     expect(result.level).toBe("HIGH");

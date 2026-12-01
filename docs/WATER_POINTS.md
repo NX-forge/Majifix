@@ -24,10 +24,10 @@ The registry is the source of truth for community water infrastructure used by M
 | Community / village | Optional, up to 100 characters |
 | Latitude | Optional, numeric and within the configured Kenya bounds |
 | Longitude | Optional, numeric and within the configured Kenya bounds |
-| People served | Integer from 0 to 1,000,000 |
-| School served | Boolean |
-| Health facility served | Boolean |
-| Alternative water available | Boolean |
+| People served | Optional integer from 0 to 1,000,000; blank means not recorded |
+| School served | Optional yes/no value; unknown is distinct from no |
+| Health facility served | Optional yes/no value; unknown is distinct from no |
+| Alternative water available | Optional yes/no value; unknown is distinct from no |
 | Notes | Optional, up to 2,000 characters |
 
 Coordinates must be supplied as a pair. The current validation bounds are latitude -4.8 to 5.5 and longitude 33.5 to 42.5. These are broad Kenya bounds for input validation, not a substitute for checking a field location.
@@ -56,7 +56,7 @@ Manual status editing cannot set a point to `OPERATIONAL` while an active fault 
 
 ## Search and filters
 
-The registry supports case-insensitive search across code, name, county, sub-county and community. Users can filter by county, infrastructure type and operational status. Results are ordered by county and name and paginated at 10 records per page.
+The registry supports case-insensitive search across code, name, county, sub-county and community. Users can filter by county, infrastructure type and operational status. Results are ordered by county and name and paginated at 10 records per page. Map view shows records with valid coordinates, uses OpenStreetMap tiles with visible attribution, and links each marker to its detail and fault-reporting flows. List view retains records without coordinates.
 
 ## Fault history
 
@@ -69,6 +69,14 @@ Water points are related to fault reports. The detail page shows the latest 10 r
 - A water point with fault reports cannot be deleted by cascading deletion of those reports.
 - Status changes are append-only history records from the application workflow.
 - Do not place real personal data or unverified location coordinates in simulated demo records.
+
+## Bulk importing source datasets
+
+The optional `pnpm db:import-water-points` command reads the five reviewed county CSV files from the local `data/` folder and performs a database-backed dry run by default. Review the row counts, county mapping, coordinate omissions and conflicts before applying it with `pnpm db:import-water-points -- --apply`. The importer is additive and idempotent: it does not overwrite existing records, and it writes an audit event for each new point.
+
+The raw source row is retained as restricted source metadata for administrators and assigned operators. Fields that identify a manager or provide contact details are excluded from that metadata. Imported current status remains `UNKNOWN` until field verification; source-reported status remains visible as source data. Missing population, service-dependency and alternative-water values remain unrecorded rather than being represented as zero or false. Invalid or absent coordinates are omitted from the map link but the source values remain in the source row.
+
+Generated registry codes use the county prefix and source row number; original source IDs are preserved in the source metadata because source identifiers can be missing or duplicated. Keep the source CSV files out of version control.
 
 ## Database setup
 

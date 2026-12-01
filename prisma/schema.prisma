@@ -181,12 +181,15 @@ model WaterPoint {
   community       String?
   latitude        Float?
   longitude       Float?
-  peopleServed    Int              @default(0)
-  servesSchool    Boolean          @default(false)
-  servesHealthFacility Boolean     @default(false)
-  alternativeWaterAvailable Boolean @default(true)
+  peopleServed    Int?
+  servesSchool    Boolean?
+  servesHealthFacility Boolean?
+  alternativeWaterAvailable Boolean?
   status          WaterPointStatus @default(UNKNOWN)
   notes           String?
+  sourceDataset   String?
+  sourceRowNumber Int?
+  sourceData      Json?
   operatorId      String?
   operator        User?            @relation("PointOperator", fields: [operatorId], references: [id], onDelete: SetNull)
   createdAt       DateTime         @default(now())
@@ -197,6 +200,7 @@ model WaterPoint {
   @@index([operatorId, county])
   @@index([type, status])
   @@index([createdAt])
+  @@unique([sourceDataset, sourceRowNumber])
 }
 
 model WaterPointStatusChange {

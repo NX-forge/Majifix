@@ -52,6 +52,23 @@ describe("water-point validation", () => {
     expect(waterPointSchema.safeParse({ ...validWaterPoint, peopleServed: "-1" }).success).toBe(false);
   });
 
+  it("preserves unknown service and population details instead of treating them as no or zero", () => {
+    const result = waterPointSchema.safeParse({
+      ...validWaterPoint,
+      peopleServed: "",
+      servesSchool: "unknown",
+      servesHealthFacility: "unknown",
+      alternativeWaterAvailable: "unknown",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.peopleServed).toBeNull();
+      expect(result.data.servesSchool).toBeNull();
+      expect(result.data.servesHealthFacility).toBeNull();
+      expect(result.data.alternativeWaterAvailable).toBeNull();
+    }
+  });
+
   it("requires a reason for a manual status change", () => {
     expect(waterPointStatusChangeSchema.safeParse({ status: "UNKNOWN", reason: "Checked" }).success).toBe(false);
     expect(waterPointStatusChangeSchema.safeParse({ status: "UNKNOWN", reason: "Inspection completed at the site." }).success).toBe(true);

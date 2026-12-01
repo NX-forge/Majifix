@@ -16,6 +16,7 @@ MajiFix is a mobile-first repair coordination platform for rural water points. I
 - Session expiry, device-session review, session revocation and password change.
 - Database-backed authentication rate limiting.
 - Water-point registry with create, edit, operator assignment, search, filters, pagination and status history.
+- County-filtered water-point map and list views with source data and unverified status displayed separately.
 - Fault reporting with validated inputs, optional private evidence uploads and duplicate safeguards.
 - Transparent Critical, High and Normal triage with visible scoring factors and reasoned operator overrides.
 - Transparent rule-based priority scoring.
