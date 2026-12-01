@@ -3,8 +3,8 @@ import "./globals.css";
 import { AppShell } from "@/components/app-shell";
 
 export const metadata: Metadata = {
-  title: { default: "MajiFix | Restore water, faster", template: "%s | MajiFix" },
-  description: "A community-first platform for reporting, coordinating and confirming repairs to rural water points.",
+  title: { default: "MajiFix | Keep community water services moving", template: "%s | MajiFix" },
+  description: "MajiFix connects communities, water operators and technicians to report water-point faults, coordinate repairs and confirm service restoration.",
   applicationName: "MajiFix",
 };
 
