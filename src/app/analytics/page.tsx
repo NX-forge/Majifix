@@ -21,17 +21,17 @@ function MetricCard({ label: title, value, detail }: { label: string; value: str
   return <article className="card"><div className="stat-label">{title}</div><div className="stat-value">{value}</div><div className="stat-foot">{detail}</div></article>;
 }
 
-function Distribution({ title, rows, total }: { title: string; rows: Array<{ name: string; count: number; tone?: string }>; total: number }) {
+function Distribution({ title, rows, total }: { title: string; rows: Array<{ name: string; count: number }>; total: number }) {
   const maximum = Math.max(1, ...rows.map((row) => row.count));
   return <section className="card">
     <h2>{title}</h2>
     {rows.length === 0 ? <div className="empty">No records in this period.</div> : rows.map((row) => (
       <div key={row.name} style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13, marginBottom: 7 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 15, marginBottom: 7 }}>
           <span>{label(row.name)}</span><strong>{row.count} <span className="muted" style={{ fontWeight: 400 }}>({percentage(row.count, total) ?? 0}%)</span></strong>
         </div>
-        <div aria-label={`${label(row.name)}: ${row.count}`} role="img" style={{ height: 9, background: "#edf2f7", borderRadius: 20, overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${(row.count / maximum) * 100}%`, background: row.tone ?? "var(--blue)", borderRadius: 20 }} />
+        <div aria-label={`${label(row.name)}: ${row.count}`} role="img" style={{ height: 9, background: "var(--canvas-deep)", borderRadius: 3, overflow: "hidden" }}>
+          <div style={{ height: "100%", width: `${(row.count / maximum) * 100}%`, background: "var(--accent)", borderRadius: 3 }} />
         </div>
       </div>
     ))}
@@ -128,11 +128,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Se
         <div className="field full" style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 10 }}>
           <button className="btn btn-primary" type="submit">Apply date range</button>
           <Link className="btn btn-secondary" href="/analytics">Last 30 days</Link>
-          <span className="muted" style={{ fontSize: 12 }}>Dates are interpreted in Africa/Nairobi time.</span>
+          <span className="muted" style={{ fontSize: 16 }}>Dates are interpreted in Africa/Nairobi time.</span>
         </div>
       </form>
       {range.invalid && <p className="notice error" role="alert" style={{ margin: "14px 0 0" }}>The selected start date must be earlier than the end date. A default 30-day range is shown.</p>}
-      <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}>Showing {range.from.toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi" })} to {new Date(range.to.getTime() - 1).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi" })}. Duration summaries and the activity chart use up to 10,000 matching records. Database totals and grouped distributions are not subject to this sample cap.</p>
+      <p className="muted" style={{ fontSize: 16, margin: "12px 0 0" }}>Showing {range.from.toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi" })} to {new Date(range.to.getTime() - 1).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi" })}. Duration summaries and the activity chart use up to 10,000 matching records. Database totals and grouped distributions are not subject to this sample cap.</p>
     </section>
 
     <div className="grid stats">
@@ -153,12 +153,12 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Se
       <h2>Report activity across the selected period</h2>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", alignItems: "end", gap: 12, minHeight: 150 }}>
         {trend.map((item) => <div key={item.label} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "end", gap: 7, minWidth: 0 }}>
-          <strong style={{ fontSize: 12 }}>{item.count}</strong>
-          <div role="img" aria-label={`${item.count} reports from ${item.label}`} style={{ width: "100%", maxWidth: 70, height: `${Math.max(5, (item.count / trendMaximum) * 100)}px`, background: "var(--blue)", borderRadius: "7px 7px 2px 2px" }} />
-          <span className="muted" style={{ fontSize: 11, textAlign: "center" }}>{item.label}</span>
+          <strong style={{ fontSize: 16 }}>{item.count}</strong>
+          <div role="img" aria-label={`${item.count} reports from ${item.label}`} style={{ width: "100%", maxWidth: 70, height: `${Math.max(5, (item.count / trendMaximum) * 100)}px`, background: "var(--accent)", borderRadius: "7px 7px 2px 2px" }} />
+          <span className="muted" style={{ fontSize: 13, textAlign: "center" }}>{item.label}</span>
         </div>)}
       </div>
-      <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}>The selected date range is divided into six equal periods. Counts are based on report submission dates.</p>
+      <p className="muted" style={{ fontSize: 16, margin: "12px 0 0" }}>The selected date range is divided into six equal periods. Counts are based on report submission dates.</p>
     </section>
 
     <div className="split">
@@ -170,13 +170,13 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Se
       <section className="card">
         <h2>Fault lifecycle</h2>
         {statusRows.length === 0 ? <div className="empty">No status data for this period.</div> : <div className="table-wrap"><table><thead><tr><th>Status</th><th>Reports</th><th>Share</th></tr></thead><tbody>{statusRows.map((row) => <tr key={row.name}><td>{label(row.name)}</td><td>{row.count}</td><td>{percentage(row.count, totalReports) ?? 0}%</td></tr>)}</tbody></table></div>}
-        <p className="muted" style={{ fontSize: 12, margin: "14px 0 0" }}>{nonClosed} reports remain outside restored, rejected or cancelled outcomes.</p>
+        <p className="muted" style={{ fontSize: 16, margin: "14px 0 0" }}>{nonClosed} reports remain outside restored, rejected or cancelled outcomes.</p>
       </section>
       <section className="card">
         <h2>Repeat-failure water points</h2>
         {repeatPointGroups.filter((row) => row._count._all > 1).length === 0 ? <div className="empty">No water point has more than one report in this period.</div> : <div className="table-wrap"><table><thead><tr><th>Water point</th><th>County</th><th>Reports</th></tr></thead><tbody>{repeatPointGroups.filter((row) => row._count._all > 1).map((row) => {
           const point = repeatPointMap.get(row.waterPointId);
-          return <tr key={row.waterPointId}><td>{point ? <><strong>{point.name}</strong><div className="muted" style={{ fontSize: 11 }}>{point.code}</div></> : "Unavailable"}</td><td>{point?.county ?? "—"}</td><td><strong>{row._count._all}</strong></td></tr>;
+          return <tr key={row.waterPointId}><td>{point ? <><strong>{point.name}</strong><div className="muted" style={{ fontSize: 13 }}>{point.code}</div></> : "Unavailable"}</td><td>{point?.county ?? "—"}</td><td><strong>{row._count._all}</strong></td></tr>;
         })}</tbody></table></div>}
       </section>
     </div>
@@ -188,7 +188,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Se
 
     <section className="card" style={{ marginTop: 18 }}>
       <h2>How to read these metrics</h2>
-      <ul style={{ margin: 0, paddingLeft: 20, color: "var(--muted)", fontSize: 13, lineHeight: 1.8 }}>
+      <ul style={{ margin: 0, paddingLeft: 20, color: "var(--muted)", fontSize: 15, lineHeight: 1.8 }}>
         <li>Restoration rate counts reports with a recorded community or authorised-operator restoration confirmation, divided by all reports in the selected period.</li>
         <li>Report-to-assignment, repair duration and downtime use only jobs with the required timestamps. Missing or reversed timestamps are excluded.</li>
         <li>Repeat failures count multiple reports against the same water point in the selected reporting period. They do not prove the same underlying fault recurred.</li>

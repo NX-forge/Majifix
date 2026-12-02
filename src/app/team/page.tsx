@@ -30,20 +30,20 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
     {query.error && <div className="notice error">{errorMessages[query.error] ?? "The access change could not be completed."}</div>}
     {query.updated && <div className="notice">Account access updated. Existing sessions were revoked so the new permissions take effect immediately.</div>}
     <div className="notice">New registrations remain pending until an administrator activates them. Only grant administrator access to trusted people. At least one active administrator must remain.</div>
-    <div className="grid">
-      {users.map((user) => <section className="card" key={user.id}>
+    <div className="team-user-list">
+      {users.map((user) => <section className="team-user" key={user.id}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 16 }}>
           <div>
             <strong>{user.name}</strong>
-            <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{user.email}</div>
-            <div className="muted" style={{ fontSize: 11, marginTop: 5 }}>Registered {user.createdAt.toLocaleDateString("en-KE")} · Email {user.emailVerified ? "verified" : "not verified"}</div>
+            <div className="muted" style={{ fontSize: 16, marginTop: 3 }}>{user.email}</div>
+            <div className="muted" style={{ fontSize: 13, marginTop: 5 }}>Registered {user.createdAt.toLocaleDateString("en-KE")} · Email {user.emailVerified ? "verified" : "not verified"}</div>
           </div>
           <div style={{ display: "grid", justifyItems: "end", gap: 6 }}>
             <span className="pill">{user.role}</span>
             <span className={`pill ${user.accountStatus === "ACTIVE" ? "pill-restored" : user.accountStatus === "SUSPENDED" ? "pill-critical" : ""}`}>{user.accountStatus}</span>
           </div>
         </div>
-        {user.suspensionReason && <p className="muted" style={{ fontSize: 12 }}>Suspension reason: {user.suspensionReason}</p>}
+        {user.suspensionReason && <p className="muted" style={{ fontSize: 16 }}>Suspension reason: {user.suspensionReason}</p>}
         {user.id === currentAdmin.id ? <div className="notice" style={{ marginBottom: 0 }}>This is your current administrator account. Use a separate verified administrator account to change its access.</div> : <form action={setUserRoleAction} className="form-grid">
           <input type="hidden" name="userId" value={user.id}/>
           <div className="field">

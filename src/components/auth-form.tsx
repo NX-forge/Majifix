@@ -53,8 +53,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return <form action={submit} className="card auth-card">
     <div className="eyebrow">MajiFix access</div>
-    <h1 style={{ fontSize: 28 }}>{registering ? "Create your account" : "Welcome back"}</h1>
-    <p className="muted" style={{ fontSize: 14, marginBottom: 22 }}>
+    <h1 style={{ fontSize: 32 }}>{registering ? "Create your account" : "Welcome back"}</h1>
+    <p className="muted" style={{ fontSize: 16, marginBottom: 22 }}>
       {registering ? "Create an account to participate in your community's water-point repair workflow." : "Sign in to manage water-point repairs."}
     </p>
     {error && <div className="notice error" role="alert">{error}</div>}
@@ -78,10 +78,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     <button className="btn btn-primary" disabled={busy} style={{ width: "100%" }}>
       {busy ? "Please wait…" : registering ? "Create account" : "Sign in"}
     </button>
-    {!registering && <p style={{ textAlign: "right", margin: "12px 0 0", fontSize: 13 }}><Link href="/forgot-password" style={{ color: "var(--blue)", fontWeight: 700 }}>Forgot password?</Link></p>}
-    <p className="muted" style={{ fontSize: 13, marginTop: 18, textAlign: "center" }}>
+    {!registering && <p style={{ textAlign: "right", margin: "12px 0 0", fontSize: 15 }}><Link href="/forgot-password" style={{ color: "var(--accent)", fontWeight: 700 }}>Forgot password?</Link></p>}
+    <p className="muted" style={{ fontSize: 15, marginTop: 18, textAlign: "center" }}>
       {registering ? "Already registered? " : "New to MajiFix? "}
-      <Link href={registering ? "/login" : "/register"} style={{ color: "var(--blue)", fontWeight: 700 }}>
+      <Link href={registering ? "/login" : "/register"} style={{ color: "var(--accent)", fontWeight: 700 }}>
         {registering ? "Log in" : "Create an account"}
       </Link>
     </p>

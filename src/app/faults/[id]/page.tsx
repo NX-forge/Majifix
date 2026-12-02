@@ -105,7 +105,7 @@ export default async function FaultDetailPage({ params, searchParams }: { params
           <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
             <h2>Report details</h2><span className="pill">{fault.status.replaceAll("_", " ")}</span>
           </div>
-          <p style={{ lineHeight: 1.7, fontSize: 14, whiteSpace: "pre-wrap" }}>{fault.description}</p>
+          <p style={{ lineHeight: 1.7, fontSize: 16, whiteSpace: "pre-wrap" }}>{fault.description}</p>
           <div className="grid" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 12 }}>
             {[
               ["Category", fault.category.replaceAll("_", " ")],
@@ -114,17 +114,17 @@ export default async function FaultDetailPage({ params, searchParams }: { params
               ["Reported by", fault.reporter.name],
               ["Alternative source", fault.alternativeWaterAvailable ? "Available" : "Not available"],
               ["All service interrupted", fault.allServiceInterrupted ? "Yes" : "No"],
-            ].map(([label, value]) => <div key={label}><div className="muted" style={{ fontSize: 11 }}>{label}</div><strong style={{ fontSize: 13 }}>{value}</strong></div>)}
+            ].map(([label, value]) => <div key={label}><div className="muted" style={{ fontSize: 13 }}>{label}</div><strong style={{ fontSize: 15 }}>{value}</strong></div>)}
           </div>
           {fault.operatorOverrideReason && <div className="notice" style={{ marginTop: 16, marginBottom: 0 }}>Priority manually set to {fault.priority}. Reason: {fault.operatorOverrideReason}</div>}
         </section>
 
         <section className="card">
           <h2>Priority assessment</h2>
-          <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>Original calculated priority: {calculatedLevel} · {fault.priorityScore} points. The factor snapshot is preserved from report submission. This supports operator review and is not an automated safety or water-quality assessment.</p>
-          {priorityFactors.length === 0 ? <p className="muted" style={{ fontSize: 13 }}>No additional priority factors were recorded for this report.</p> : <div className="grid" style={{ gap: 10 }}>
+          <p className="muted" style={{ fontSize: 16, marginTop: 0 }}>Original calculated priority: {calculatedLevel} · {fault.priorityScore} points. The factor snapshot is preserved from report submission. This supports operator review and is not an automated safety or water-quality assessment.</p>
+          {priorityFactors.length === 0 ? <p className="muted" style={{ fontSize: 15 }}>No additional priority factors were recorded for this report.</p> : <div className="grid" style={{ gap: 10 }}>
             {priorityFactors.map((factor) => <div key={factor.key} style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid var(--line)", paddingBottom: 8 }}>
-              <div><strong style={{ fontSize: 13 }}>{factor.label}</strong><div className="muted" style={{ fontSize: 11 }}>{factor.explanation}</div></div><strong style={{ fontSize: 13 }}>+{factor.points}</strong>
+              <div><strong style={{ fontSize: 15 }}>{factor.label}</strong><div className="muted" style={{ fontSize: 13 }}>{factor.explanation}</div></div><strong style={{ fontSize: 15 }}>+{factor.points}</strong>
             </div>)}
           </div>}
         </section>
@@ -133,7 +133,7 @@ export default async function FaultDetailPage({ params, searchParams }: { params
           <h2>Supporting evidence</h2>
           <div className="grid" style={{ gap: 10 }}>
             {fault.evidence.map((item) => <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <div><strong style={{ fontSize: 13 }}>{item.originalName}</strong><div className="muted" style={{ fontSize: 11 }}>{item.mimeType} · {(item.sizeBytes / 1024).toFixed(0)} KB · {formatDate(item.createdAt)}</div></div>
+              <div><strong style={{ fontSize: 15 }}>{item.originalName}</strong><div className="muted" style={{ fontSize: 13 }}>{item.mimeType} · {(item.sizeBytes / 1024).toFixed(0)} KB · {formatDate(item.createdAt)}</div></div>
               <a className="btn btn-secondary" href={`/api/fault-evidence/${item.id}`}>Download</a>
             </div>)}
           </div>
@@ -144,24 +144,24 @@ export default async function FaultDetailPage({ params, searchParams }: { params
             <h2 style={{ margin: 0 }}>Repair job</h2><span className="pill">Assignment {fault.repairJob.assignmentStatus}</span>
           </div>
           <div className="grid" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 12, marginTop: 15 }}>
-            <div><div className="muted" style={{ fontSize: 11 }}>Assigned technician</div><strong style={{ fontSize: 13 }}>{fault.repairJob.technician?.name ?? "Awaiting assignment"}</strong></div>
-            <div><div className="muted" style={{ fontSize: 11 }}>Accepted</div><strong style={{ fontSize: 13 }}>{fault.repairJob.acceptedAt ? formatDate(fault.repairJob.acceptedAt) : "Not accepted"}</strong></div>
-            <div><div className="muted" style={{ fontSize: 11 }}>Started</div><strong style={{ fontSize: 13 }}>{fault.repairJob.startedAt ? formatDate(fault.repairJob.startedAt) : "Not started"}</strong></div>
-            <div><div className="muted" style={{ fontSize: 11 }}>Repair completed</div><strong style={{ fontSize: 13 }}>{fault.repairJob.completedAt ? formatDate(fault.repairJob.completedAt) : "Not completed"}</strong></div>
+            <div><div className="muted" style={{ fontSize: 13 }}>Assigned technician</div><strong style={{ fontSize: 15 }}>{fault.repairJob.technician?.name ?? "Awaiting assignment"}</strong></div>
+            <div><div className="muted" style={{ fontSize: 13 }}>Accepted</div><strong style={{ fontSize: 15 }}>{fault.repairJob.acceptedAt ? formatDate(fault.repairJob.acceptedAt) : "Not accepted"}</strong></div>
+            <div><div className="muted" style={{ fontSize: 13 }}>Started</div><strong style={{ fontSize: 15 }}>{fault.repairJob.startedAt ? formatDate(fault.repairJob.startedAt) : "Not started"}</strong></div>
+            <div><div className="muted" style={{ fontSize: 13 }}>Repair completed</div><strong style={{ fontSize: 15 }}>{fault.repairJob.completedAt ? formatDate(fault.repairJob.completedAt) : "Not completed"}</strong></div>
           </div>
           {fault.repairJob.declineReason && <div className="notice" style={{ marginTop: 14, marginBottom: 0 }}>Previous assignment declined: {fault.repairJob.declineReason}</div>}
-          {fault.repairJob.assignmentHistory.length > 0 && <div style={{ marginTop: 18 }}><h3 style={{ fontSize: 14, marginBottom: 9 }}>Assignment history</h3><div className="timeline">{fault.repairJob.assignmentHistory.map((entry) => <div className="timeline-item" key={entry.id}><strong style={{ fontSize: 13 }}>{entry.technician.name}</strong><div className="muted" style={{ fontSize: 11 }}>{formatDate(entry.assignedAt)} · Assigned by {entry.assignedBy.name}{entry.endedAt ? ` · Ended ${formatDate(entry.endedAt)}` : " · Current assignment"}</div>{entry.notes && <p style={{ fontSize: 12, marginBottom: 0 }}>{entry.notes}</p>}{entry.endReason && <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>End reason: {entry.endReason}</p>}</div>)}</div></div>}
+          {fault.repairJob.assignmentHistory.length > 0 && <div style={{ marginTop: 18 }}><h3 style={{ fontSize: 16, marginBottom: 9 }}>Assignment history</h3><div className="timeline">{fault.repairJob.assignmentHistory.map((entry) => <div className="timeline-item" key={entry.id}><strong style={{ fontSize: 15 }}>{entry.technician.name}</strong><div className="muted" style={{ fontSize: 13 }}>{formatDate(entry.assignedAt)} · Assigned by {entry.assignedBy.name}{entry.endedAt ? ` · Ended ${formatDate(entry.endedAt)}` : " · Current assignment"}</div>{entry.notes && <p style={{ fontSize: 16, marginBottom: 0 }}>{entry.notes}</p>}{entry.endReason && <p className="muted" style={{ fontSize: 16, marginBottom: 0 }}>End reason: {entry.endReason}</p>}</div>)}</div></div>}
         </section>}
 
         {fault.repairJob && <section className="card">
           <h2>Repair estimates and approval</h2>
           <div className="grid" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 12 }}>
-            <div><div className="muted" style={{ fontSize: 11 }}>Technician estimate</div><strong>KES {fault.repairJob.estimatedCost === null ? "Not submitted" : Number(fault.repairJob.estimatedCost).toLocaleString("en-KE", { minimumFractionDigits: 2 })}</strong></div>
-            <div><div className="muted" style={{ fontSize: 11 }}>Approved amount</div><strong>KES {fault.repairJob.approvedCost === null ? "Not approved" : Number(fault.repairJob.approvedCost).toLocaleString("en-KE", { minimumFractionDigits: 2 })}</strong></div>
+            <div><div className="muted" style={{ fontSize: 13 }}>Technician estimate</div><strong>KES {fault.repairJob.estimatedCost === null ? "Not submitted" : Number(fault.repairJob.estimatedCost).toLocaleString("en-KE", { minimumFractionDigits: 2 })}</strong></div>
+            <div><div className="muted" style={{ fontSize: 13 }}>Approved amount</div><strong>KES {fault.repairJob.approvedCost === null ? "Not approved" : Number(fault.repairJob.approvedCost).toLocaleString("en-KE", { minimumFractionDigits: 2 })}</strong></div>
           </div>
-          <p className="muted" style={{ fontSize: 12 }}>Cost approval: {fault.repairJob.costApprovalStatus.replaceAll("_", " ")}{fault.repairJob.costReviewedBy ? ` · Reviewed by ${fault.repairJob.costReviewedBy.name}` : ""}</p>
+          <p className="muted" style={{ fontSize: 16 }}>Cost approval: {fault.repairJob.costApprovalStatus.replaceAll("_", " ")}{fault.repairJob.costReviewedBy ? ` · Reviewed by ${fault.repairJob.costReviewedBy.name}` : ""}</p>
           {!repairCostCleared && <div className="notice" style={{ marginBottom: 0 }}>Work cannot start or be completed while a submitted estimate is pending or rejected. Submit a revised estimate or obtain approval.</div>}
-          {fault.repairJob.costApprovalReason && <p style={{ fontSize: 13 }}>Decision reason: {fault.repairJob.costApprovalReason}</p>}
+          {fault.repairJob.costApprovalReason && <p style={{ fontSize: 15 }}>Decision reason: {fault.repairJob.costApprovalReason}</p>}
           {isAssignedTechnician && hasAcceptedAssignment && ["ASSIGNED", "IN_PROGRESS"].includes(fault.status) && <form action={submitRepairEstimateAction} className="grid" style={{ marginTop: 14 }}>
             <input type="hidden" name="faultId" value={fault.id}/>
             <div className="field"><label htmlFor="estimatedCostSubmit">Estimated repair cost (KES)</label><input id="estimatedCostSubmit" name="estimatedCost" type="number" min="0" max="1000000000" step="0.01" required defaultValue={fault.repairJob.estimatedCost === null ? "" : Number(fault.repairJob.estimatedCost)}/></div>
@@ -177,7 +177,7 @@ export default async function FaultDetailPage({ params, searchParams }: { params
 
         {fault.repairJob && <section className="card">
           <h2>Delays and spare parts</h2>
-          {fault.repairJob.delays.length === 0 ? <p className="muted" style={{ fontSize: 13 }}>No repair delays have been recorded.</p> : <div className="grid" style={{ gap: 12 }}>{fault.repairJob.delays.map((delay) => <div key={delay.id} style={{ borderBottom: "1px solid var(--line)", paddingBottom: 12 }}><div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><strong style={{ fontSize: 13 }}>{delay.reason.replaceAll("_", " ")}</strong><span className="pill">{delay.resolvedAt ? "RESOLVED" : "OPEN"}</span></div><p style={{ fontSize: 13, margin: "6px 0" }}>{delay.description}</p>{delay.partName && <p className="muted" style={{ fontSize: 12, margin: 0 }}>Part: {delay.partName}{delay.quantity ? ` · Quantity: ${delay.quantity}` : ""}{delay.supplier ? ` · Supplier: ${delay.supplier}` : ""}</p>}<p className="muted" style={{ fontSize: 11, margin: "5px 0" }}>Reported by {delay.reportedBy.name} · {formatDate(delay.createdAt)}{delay.expectedResolutionAt ? ` · Expected ${formatDate(delay.expectedResolutionAt)}` : ""}</p>{delay.resolvedAt && delay.resolutionNotes && <p style={{ fontSize: 12, margin: 0 }}>Resolution: {delay.resolutionNotes}</p>}{!delay.resolvedAt && canRecordDelay && <form action={resolveRepairDelayAction} className="form-grid" style={{ marginTop: 8 }}><input type="hidden" name="delayId" value={delay.id}/><div className="field"><label htmlFor={`resolve-${delay.id}`}>Resolution notes</label><input id={`resolve-${delay.id}`} name="resolutionNotes" required minLength={4} maxLength={500}/></div><button className="btn btn-secondary">Mark resolved</button></form>}</div>)}</div>}
+          {fault.repairJob.delays.length === 0 ? <p className="muted" style={{ fontSize: 15 }}>No repair delays have been recorded.</p> : <div className="grid" style={{ gap: 12 }}>{fault.repairJob.delays.map((delay) => <div key={delay.id} style={{ borderBottom: "1px solid var(--line)", paddingBottom: 12 }}><div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><strong style={{ fontSize: 15 }}>{delay.reason.replaceAll("_", " ")}</strong><span className="pill">{delay.resolvedAt ? "RESOLVED" : "OPEN"}</span></div><p style={{ fontSize: 15, margin: "6px 0" }}>{delay.description}</p>{delay.partName && <p className="muted" style={{ fontSize: 16, margin: 0 }}>Part: {delay.partName}{delay.quantity ? ` · Quantity: ${delay.quantity}` : ""}{delay.supplier ? ` · Supplier: ${delay.supplier}` : ""}</p>}<p className="muted" style={{ fontSize: 13, margin: "5px 0" }}>Reported by {delay.reportedBy.name} · {formatDate(delay.createdAt)}{delay.expectedResolutionAt ? ` · Expected ${formatDate(delay.expectedResolutionAt)}` : ""}</p>{delay.resolvedAt && delay.resolutionNotes && <p style={{ fontSize: 16, margin: 0 }}>Resolution: {delay.resolutionNotes}</p>}{!delay.resolvedAt && canRecordDelay && <form action={resolveRepairDelayAction} className="form-grid" style={{ marginTop: 8 }}><input type="hidden" name="delayId" value={delay.id}/><div className="field"><label htmlFor={`resolve-${delay.id}`}>Resolution notes</label><input id={`resolve-${delay.id}`} name="resolutionNotes" required minLength={4} maxLength={500}/></div><button className="btn btn-secondary">Mark resolved</button></form>}</div>)}</div>}
           {canRecordDelay && ["ASSIGNED", "IN_PROGRESS"].includes(fault.status) && <form action={reportRepairDelayAction} className="grid" style={{ marginTop: 16 }}>
             <input type="hidden" name="faultId" value={fault.id}/>
             <div className="field"><label htmlFor="delayReason">Delay reason</label><select id="delayReason" name="reason"><option value="SPARE_PARTS_UNAVAILABLE">Spare parts unavailable</option><option value="TRANSPORT">Transport</option><option value="WEATHER">Weather</option><option value="SITE_ACCESS">Site access</option><option value="FUNDING">Funding</option><option value="TECHNICAL_COMPLEXITY">Technical complexity</option><option value="OTHER">Other</option></select></div>
@@ -189,17 +189,17 @@ export default async function FaultDetailPage({ params, searchParams }: { params
 
         {fault.repairJob && <section className="card">
           <h2>Repair evidence</h2>
-          {fault.repairJob.evidence.length === 0 ? <p className="muted" style={{ fontSize: 13 }}>No repair evidence has been uploaded.</p> : <div className="grid" style={{ gap: 8 }}>{fault.repairJob.evidence.map((item) => <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}><div><strong style={{ fontSize: 13 }}>{item.originalName}</strong><div className="muted" style={{ fontSize: 11 }}>{item.mimeType} · {formatDate(item.createdAt)} · {item.uploadedBy.name}{item.caption ? ` · ${item.caption}` : ""}</div></div><a className="btn btn-secondary" href={`/api/repair-evidence/${item.id}`}>Download</a></div>)}</div>}
+          {fault.repairJob.evidence.length === 0 ? <p className="muted" style={{ fontSize: 15 }}>No repair evidence has been uploaded.</p> : <div className="grid" style={{ gap: 8 }}>{fault.repairJob.evidence.map((item) => <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}><div><strong style={{ fontSize: 15 }}>{item.originalName}</strong><div className="muted" style={{ fontSize: 13 }}>{item.mimeType} · {formatDate(item.createdAt)} · {item.uploadedBy.name}{item.caption ? ` · ${item.caption}` : ""}</div></div><a className="btn btn-secondary" href={`/api/repair-evidence/${item.id}`}>Download</a></div>)}</div>}
           {canUploadRepairEvidence && <form action={addRepairEvidenceAction} encType="multipart/form-data" className="grid" style={{ marginTop: 14 }}><input type="hidden" name="faultId" value={fault.id}/><div className="field"><label htmlFor="repairEvidence">Upload evidence (JPEG, PNG, WebP or PDF, max 4 MB)</label><input id="repairEvidence" name="evidence" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required/></div><div className="field"><label htmlFor="repairEvidenceCaption">Caption</label><input id="repairEvidenceCaption" name="caption" maxLength={300} placeholder="Describe the work shown"/></div><button className="btn btn-secondary">Upload repair evidence</button></form>}
         </section>}
 
         <section className="card">
           <h2>Fault and repair timeline</h2>
-          {fault.updates.length === 0 ? <p className="muted" style={{ fontSize: 13 }}>No timeline updates have been recorded.</p> : <div className="timeline">
+          {fault.updates.length === 0 ? <p className="muted" style={{ fontSize: 15 }}>No timeline updates have been recorded.</p> : <div className="timeline">
             {fault.updates.map((update) => <div className="timeline-item" key={update.id}>
-              <strong style={{ fontSize: 13 }}>{update.status.replaceAll("_", " ")}</strong>
-              <div className="muted" style={{ fontSize: 11, margin: "3px 0 6px" }}>{update.author.name} · {formatDate(update.createdAt)}</div>
-              <div style={{ fontSize: 13, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{update.notes}</div>
+              <strong style={{ fontSize: 15 }}>{update.status.replaceAll("_", " ")}</strong>
+              <div className="muted" style={{ fontSize: 13, margin: "3px 0 6px" }}>{update.author.name} · {formatDate(update.createdAt)}</div>
+              <div style={{ fontSize: 15, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{update.notes}</div>
             </div>)}
           </div>}
         </section>
@@ -222,14 +222,14 @@ export default async function FaultDetailPage({ params, searchParams }: { params
 
         {isAssignedTechnician && fault.repairJob?.assignmentStatus === "PENDING" && fault.status === "ASSIGNED" && <section className="card">
           <h2>Respond to assignment</h2>
-          <p className="muted" style={{ fontSize: 13 }}>Accept the assignment before starting work. If you cannot take it, provide a reason so the operator can reassign the repair.</p>
+          <p className="muted" style={{ fontSize: 15 }}>Accept the assignment before starting work. If you cannot take it, provide a reason so the operator can reassign the repair.</p>
           <form action={acceptRepairAssignmentAction}><input type="hidden" name="faultId" value={fault.id}/><button className="btn btn-primary">Accept assignment</button></form>
           <form action={declineRepairAssignmentAction} className="grid" style={{ marginTop: 12 }}><input type="hidden" name="faultId" value={fault.id}/><div className="field"><label htmlFor="declineReasonDetail">Reason for declining (10–500 characters)</label><textarea id="declineReasonDetail" name="reason" required minLength={10} maxLength={500}/></div><button className="btn btn-danger">Decline assignment</button></form>
         </section>}
 
         {canManage && ["APPROVED", "REOPENED", "ASSIGNED", "IN_PROGRESS"].includes(fault.status) && <section className="card">
           <h2>{hasPriorAssignment ? "Reassign technician" : "Assign technician"}</h2>
-          {eligibleTechnicians.length === 0 ? <p className="muted" style={{ fontSize: 13 }}>No available technicians cover this water point&apos;s service area.</p> : <form action={assignTechnicianAction} className="grid">
+          {eligibleTechnicians.length === 0 ? <p className="muted" style={{ fontSize: 15 }}>No available technicians cover this water point&apos;s service area.</p> : <form action={assignTechnicianAction} className="grid">
             <input type="hidden" name="faultId" value={fault.id} />
             <div className="field"><label htmlFor="technicianId">Technician</label><select id="technicianId" name="technicianId" required defaultValue=""><option value="" disabled>Select technician</option>{eligibleTechnicians.map((technician) => <option key={technician.id} value={technician.id}>{technician.name}{technician.technicianProfile?.skills.length ? ` · ${technician.technicianProfile.skills.join(", ")}` : ""}</option>)}</select></div>
             {hasPriorAssignment && <div className="field"><label htmlFor="assignmentReason">Reason for reassignment (10–500 characters)</label><textarea id="assignmentReason" name="assignmentReason" required minLength={10} maxLength={500}/></div>}
@@ -250,7 +250,7 @@ export default async function FaultDetailPage({ params, searchParams }: { params
 
         {fault.status === "AWAITING_CONFIRMATION" && canConfirm && <section className="card">
           <h2>Confirm water restoration</h2>
-          <p className="muted" style={{ fontSize: 13, lineHeight: 1.6 }}>Check the water point. Confirm restoration only if water is flowing and the service is usable.</p>
+          <p className="muted" style={{ fontSize: 15, lineHeight: 1.6 }}>Check the water point. Confirm restoration only if water is flowing and the service is usable.</p>
           <form action={confirmRestorationAction} className="grid">
             <input type="hidden" name="faultId" value={fault.id} />
             <div className="field"><label htmlFor="result">Verification result</label><select id="result" name="result"><option value="WATER_RESTORED">Water service is restored</option><option value="NOT_RESTORED">Water service is not restored</option></select></div>
@@ -261,7 +261,7 @@ export default async function FaultDetailPage({ params, searchParams }: { params
 
         {canManage && !["RESTORED", "REJECTED", "CANCELLED"].includes(fault.status) && <section className="card">
           <h2>Adjust priority</h2>
-          <p className="muted" style={{ fontSize: 12 }}>Original calculated priority: {calculatedLevel} · {fault.priorityScore} points.</p>
+          <p className="muted" style={{ fontSize: 16 }}>Original calculated priority: {calculatedLevel} · {fault.priorityScore} points.</p>
           <form action={overridePriorityAction} className="grid">
             <input type="hidden" name="faultId" value={fault.id} />
             <div className="field"><label htmlFor="priority">Priority level</label><select id="priority" name="priority" defaultValue={fault.priority}><option value="CRITICAL">Critical</option><option value="HIGH">High</option><option value="NORMAL">Normal</option></select></div>
@@ -272,8 +272,8 @@ export default async function FaultDetailPage({ params, searchParams }: { params
 
         <section className="card">
           <h2>Repair assignment</h2>
-          <div style={{ fontSize: 13 }}><div className="muted">Assigned technician</div><strong>{fault.repairJob?.technician?.name ?? "Not assigned"}</strong></div>
-          {fault.repairJob?.estimatedCost !== null && fault.repairJob?.estimatedCost !== undefined && <div style={{ marginTop: 14, fontSize: 13 }}><div className="muted">Estimated cost</div><strong>KES {Number(fault.repairJob.estimatedCost).toLocaleString("en-KE")}</strong></div>}
+          <div style={{ fontSize: 15 }}><div className="muted">Assigned technician</div><strong>{fault.repairJob?.technician?.name ?? "Not assigned"}</strong></div>
+          {fault.repairJob?.estimatedCost !== null && fault.repairJob?.estimatedCost !== undefined && <div style={{ marginTop: 14, fontSize: 15 }}><div className="muted">Estimated cost</div><strong>KES {Number(fault.repairJob.estimatedCost).toLocaleString("en-KE")}</strong></div>}
           {fault.repairJob?.confirmations[0] && <div className="notice" style={{ marginTop: 16, marginBottom: 0 }}>Last confirmation: {fault.repairJob.confirmations[0].result.replaceAll("_", " ")} by {fault.repairJob.confirmations[0].confirmedBy.name}.</div>}
         </section>
         <Link href="/faults" className="btn btn-secondary">← Back to reports</Link>

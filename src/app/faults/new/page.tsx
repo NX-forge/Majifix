@@ -80,7 +80,7 @@ export default async function NewFaultPage({ searchParams }: { searchParams: Pro
           <div className="field full">
             <label htmlFor="evidence">Supporting evidence (optional)</label>
             <input id="evidence" name="evidence" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
-            <span className="muted" style={{ fontSize: 12 }}>One JPEG, PNG, WebP or PDF file. Maximum size: 4 MB.</span>
+            <span className="muted" style={{ fontSize: 16 }}>One JPEG, PNG, WebP or PDF file. Maximum size: 4 MB.</span>
           </div>
           <div className="field" style={{ gap: 12 }}>
             <label className="checkbox"><input name="allServiceInterrupted" type="checkbox" /> All water service has stopped</label>

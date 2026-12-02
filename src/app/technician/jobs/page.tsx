@@ -34,17 +34,17 @@ export default async function TechnicianJobsPage({ searchParams }: { searchParam
     <div className="grid stats">
       {[{ label: "Awaiting response", value: pending.length }, { label: "Accepted jobs", value: active.length }, { label: "Unresolved delays", value: jobs.reduce((total, job) => total + (job.repairJob?.delays.length ?? 0), 0) }, { label: "Closed reports", value: closed.length }].map((item) => <div className="card" key={item.label}><div className="stat-label">{item.label}</div><div className="stat-value">{item.value}</div></div>)}
     </div>
-    {jobs.length === 0 ? <div className="card empty">You do not have any repair assignments yet. New assignments will appear here.</div> : <div className="grid">
-      {jobs.map((job) => <section className="card" key={job.id}>
+    {jobs.length === 0 ? <div className="card empty">You do not have any repair assignments yet. New assignments will appear here.</div> : <div className="job-list">
+      {jobs.map((job) => <section className="job-item" key={job.id}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <div><div className="eyebrow">{job.reference}</div><h2 style={{ marginTop: 6, marginBottom: 5 }}>{job.waterPoint.name}</h2><p className="muted" style={{ margin: 0, fontSize: 13 }}>{job.waterPoint.county}{job.waterPoint.subCounty ? ` · ${job.waterPoint.subCounty}` : ""} · {job.waterPoint.code}</p></div>
+          <div><div className="eyebrow">{job.reference}</div><h2 style={{ marginTop: 6, marginBottom: 5 }}>{job.waterPoint.name}</h2><p className="muted" style={{ margin: 0, fontSize: 15 }}>{job.waterPoint.county}{job.waterPoint.subCounty ? ` · ${job.waterPoint.subCounty}` : ""} · {job.waterPoint.code}</p></div>
           <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}><span className={`pill pill-${job.priority.toLowerCase()}`}>{job.priority}</span><span className="pill">{job.status.replaceAll("_", " ")}</span><span className="pill">{job.repairJob?.assignmentStatus}</span></div>
         </div>
-        <div className="grid" style={{ gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 10, margin: "16px 0" }}>
-          <div><div className="muted" style={{ fontSize: 11 }}>Assigned</div><strong style={{ fontSize: 13 }}>{job.repairJob?.assignedAt ? formatDate(job.repairJob.assignedAt) : "—"}</strong></div>
-          <div><div className="muted" style={{ fontSize: 11 }}>Estimated cost</div><strong style={{ fontSize: 13 }}>{job.repairJob?.estimatedCost === null || job.repairJob?.estimatedCost === undefined ? "Not submitted" : `KES ${Number(job.repairJob.estimatedCost).toLocaleString("en-KE")}`}</strong></div>
-          <div><div className="muted" style={{ fontSize: 11 }}>Open delays</div><strong style={{ fontSize: 13 }}>{job.repairJob?.delays.length ?? 0}</strong></div>
-        </div>
+        <dl className="job-facts">
+          <div><dt>Assigned</dt><dd>{job.repairJob?.assignedAt ? formatDate(job.repairJob.assignedAt) : "—"}</dd></div>
+          <div><dt>Estimated cost</dt><dd>{job.repairJob?.estimatedCost === null || job.repairJob?.estimatedCost === undefined ? "Not submitted" : `KES ${Number(job.repairJob.estimatedCost).toLocaleString("en-KE")}`}</dd></div>
+          <div><dt>Open delays</dt><dd>{job.repairJob?.delays.length ?? 0}</dd></div>
+        </dl>
         <div style={{ display: "flex", gap: 9, flexWrap: "wrap", alignItems: "center" }}>
           <Link href={`/faults/${job.id}`} className="btn btn-secondary">Open repair details</Link>
           {job.repairJob?.assignmentStatus === "PENDING" && job.status === "ASSIGNED" && <>

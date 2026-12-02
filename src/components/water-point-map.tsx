@@ -37,7 +37,7 @@ function statusColor(status: string) {
 }
 
 export function WaterPointMap({ points }: { points: WaterPointMapItem[] }) {
-  return <div style={{ height: "min(70vh, 720px)", minHeight: 420, borderRadius: 14, overflow: "hidden", border: "1px solid #dce5ec" }}>
+  return <div style={{ height: "min(70vh, 720px)", minHeight: 420, borderRadius: 6, overflow: "hidden", border: "1px solid var(--line)" }}>
     <MapContainer center={[0.5, 38.0]} zoom={6} scrollWheelZoom className="water-point-map" style={{ height: "100%", width: "100%" }}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'

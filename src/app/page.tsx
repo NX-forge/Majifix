@@ -1,53 +1,72 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ClipboardList, Droplets, ShieldCheck, Wrench } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
-const steps = [
-  { icon: ClipboardList, title: "Report the fault", description: "Share what has broken, where it happened and how the community is affected." },
-  { icon: Wrench, title: "Coordinate the repair", description: "Operators assign technicians and follow progress through a shared workflow." },
-  { icon: CheckCircle2, title: "Confirm water is back", description: "Record repair completion, then verify that the water point is working again." },
+const responseSteps = [
+  { number: "01", title: "Report", detail: "Describe the fault and identify the water point." },
+  { number: "02", title: "Assess", detail: "Review the issue, urgency and local service context." },
+  { number: "03", title: "Repair", detail: "Assign a technician and keep work updates with the report." },
+  { number: "04", title: "Confirm", detail: "Record whether service has been restored." },
+];
+
+const roles = [
+  { title: "Community members", detail: "Report a problem and follow what happens next." },
+  { title: "Water operators", detail: "Maintain the registry, assess faults and coordinate repairs." },
+  { title: "Technicians", detail: "Manage assigned jobs and record work completed in the field." },
 ];
 
 export default function HomePage() {
   return (
-    <div className="public-home">
-      <section className="home-hero">
-        <div className="home-copy">
-          <div className="eyebrow home-eyebrow"><span className="eyebrow-dot"/> Community water service coordination</div>
-          <h1>When water points break, every hour matters.</h1>
-          <p className="home-lead">MajiFix connects communities, water operators and technicians in one clear process to report faults, coordinate repairs and confirm when water service returns.</p>
-          <div className="home-actions">
-            <Link className="btn btn-primary home-primary" href="/register">Create an account <ArrowRight size={16}/></Link>
-            <Link className="btn btn-secondary home-secondary" href="/login">Sign in</Link>
+    <div className="landing">
+      <section className="landing-hero" aria-labelledby="landing-title">
+        <div className="landing-hero-copy">
+          <p className="landing-kicker">Community water service <span className="landing-kicker-place">Kenya</span></p>
+          <h1 id="landing-title">When a water point fails, the next step should be clear.</h1>
+          <p className="landing-lead">MajiFix gives communities, water operators and technicians one shared place to report faults, coordinate repairs and confirm when service returns.</p>
+          <div className="landing-actions">
+            <Link className="btn landing-primary" href="/register">Get started <ArrowRight size={16} /></Link>
+            <Link className="landing-login" href="/login">Sign in to your workspace</Link>
           </div>
-          <div className="home-trust"><ShieldCheck size={16}/><span>Role-based access · Repair tracking · Restoration confirmation</span></div>
         </div>
-        <div className="home-visual" aria-label="Illustration of the MajiFix repair workflow">
-          <div className="visual-topline"><span className="visual-live-dot"/> REPAIR WORKFLOW</div>
-          <div className="visual-watermark"><Droplets size={88} strokeWidth={1.1}/></div>
-          <div className="visual-card visual-card-main">
-            <div className="visual-card-header"><span className="visual-icon"><Droplets size={18}/></span><span className="pill pill-critical">HIGH PRIORITY</span></div>
-            <span className="visual-label">WATER POINT REPORT</span>
-            <strong>Community borehole</strong>
-            <span className="visual-location">Sample location · Kenya</span>
-            <div className="visual-progress"><span/></div>
-            <div className="visual-progress-caption"><span>Repair coordination</span><strong>In progress</strong></div>
-          </div>
-          <div className="visual-status visual-status-one"><span className="visual-status-check"><CheckCircle2 size={15}/></span><span><strong>Fault recorded</strong><small>Reference created</small></span></div>
-          <div className="visual-status visual-status-two"><span className="visual-status-check"><Wrench size={15}/></span><span><strong>Technician assigned</strong><small>Work can be tracked</small></span></div>
-          <div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/>
+        <div className="landing-route" aria-label="The four steps in a MajiFix service response">
+          <div className="landing-route-heading"><span>The response</span><span>01 — 04</span></div>
+          <ol>
+            {responseSteps.map(({ number, title, detail }) => (
+              <li key={number}><span className="landing-route-number">{number}</span><div><h2>{title}</h2><p>{detail}</p></div><span className="landing-route-rule" /></li>
+            ))}
+          </ol>
+          <p className="landing-route-note">One report follows the work through each handover.</p>
+        </div>
+        <a className="landing-scroll" href="#how-it-works">Explore the service <span aria-hidden="true">↓</span></a>
+      </section>
+
+      <div className="landing-statement"><span className="landing-statement-label">Why MajiFix</span><p>Reliable water service depends on more than a repair. <strong>People need a clear record of the problem, the response and the result.</strong></p></div>
+
+      <section className="landing-section landing-process" id="how-it-works" aria-labelledby="process-title">
+        <div className="landing-section-intro"><h2 id="process-title">From the first report to a verified result.</h2><p>Keep the details and ownership connected as a fault moves from the community to the people responsible for fixing it.</p></div>
+        <ol className="landing-step-list">
+          {responseSteps.map(({ number, title, detail }) => <li key={number}><span className="landing-step-number">{number}</span><h3>{title}</h3><p>{detail}</p></li>)}
+        </ol>
+      </section>
+
+      <section className="landing-roles" id="for-teams" aria-labelledby="roles-title">
+        <div className="landing-roles-intro"><h2 id="roles-title">One service. A team with clear roles.</h2><p>Each person can focus on the part of the response they are responsible for, while the repair history stays together.</p></div>
+        <div className="landing-role-list">{roles.map(({ title, detail }, index) => <article className="landing-role" key={title}><span className="landing-role-index">0{index + 1}</span><div><h3>{title}</h3><p>{detail}</p></div></article>)}</div>
+      </section>
+
+      <section className="landing-platform" id="platform" aria-labelledby="platform-title">
+        <div className="landing-platform-heading"><h2 id="platform-title">Keep service details close to the work.</h2><p>Use the registry to understand what is in service, then follow faults and repairs as they happen.</p></div>
+        <div className="landing-platform-list">
+          <article><span>01</span><div><h3>Water-point registry</h3><p>Maintain a structured record of infrastructure, location and service status.</p></div></article>
+          <article><span>02</span><div><h3>Fault and repair tracking</h3><p>Follow priority, assignment and field updates from one report.</p></div></article>
+          <article><span>03</span><div><h3>Clear accountability</h3><p>Keep a reviewable history of key actions and restoration confirmation.</p></div></article>
         </div>
       </section>
 
-      <section className="home-process">
-        <div className="home-section-heading"><div className="eyebrow">One connected process</div><h2>From the first report to restored service.</h2><p className="muted">Every role sees the information and next steps relevant to their work.</p></div>
-        <div className="home-step-grid">
-          {steps.map(({ icon: Icon, title, description }, index) => (
-            <article className="home-step" key={title}><div className="home-step-number">0{index + 1}</div><div className="home-step-icon"><Icon size={21}/></div><h3>{title}</h3><p>{description}</p></article>
-          ))}
-        </div>
+      <section className="landing-close" aria-labelledby="landing-close-title">
+        <div><h2 id="landing-close-title">Make the next repair easier to follow.</h2><p>Bring your community, service team and field work into one place.</p></div>
+        <div className="landing-close-actions"><Link className="btn landing-close-button" href="/register">Create an account <ArrowRight size={16} /></Link><Link href="/login">Already registered? Sign in</Link></div>
       </section>
-      <section className="home-bottom-cta"><div><div className="eyebrow">Start with MajiFix</div><h2>Make every repair easier to follow.</h2><p>Bring fault reports, repair updates and service confirmation into one workspace.</p></div><Link href="/register" className="btn btn-primary">Get started <ArrowRight size={16}/></Link></section>
-      <p className="home-demo-note">Demonstration screens may contain sample records. Do not enter sensitive personal information in a public demo.</p>
+      <p className="landing-note">Water-point and repair information should be verified by authorised teams in the field.</p>
     </div>
   );
 }

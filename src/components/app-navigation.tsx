@@ -20,6 +20,7 @@ export function AppNavigation({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const signedIn = Boolean(role);
+  const publicHome = pathname === "/" && !signedIn;
   const managementRole = role === "ADMIN" || role === "OPERATOR";
   const items: NavigationItem[] = signedIn
     ? [
@@ -40,6 +41,7 @@ export function AppNavigation({
   return (
     <>
       <nav className="nav-desktop" aria-label="Main navigation">
+        {publicHome && <div className="nav-public-links"><Link href="#how-it-works">How it works</Link><Link href="#for-teams">For teams</Link><Link href="#platform">Platform</Link></div>}
         {items.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
@@ -82,9 +84,10 @@ export function AppNavigation({
           <button className="mobile-nav-backdrop" type="button" aria-label="Close navigation menu" onClick={closeMenu} />
           <nav id="mobile-navigation" className="mobile-nav" aria-label="Mobile navigation">
             <div className="mobile-nav-heading">
-              <span>Workspace</span>
+              <span>{publicHome ? "Discover MajiFix" : "Workspace"}</span>
               <span className="mobile-role">{role?.replaceAll("_", " ") ?? "Guest"}</span>
             </div>
+            {publicHome && <div className="mobile-public-links"><Link href="#how-it-works" onClick={closeMenu}>How it works</Link><Link href="#for-teams" onClick={closeMenu}>For teams</Link><Link href="#platform" onClick={closeMenu}>Platform</Link></div>}
             {items.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
               const Icon = item.icon;
