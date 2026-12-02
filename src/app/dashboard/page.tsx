@@ -35,7 +35,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     {query.error === "rate-limited" && <div className="notice error" role="alert">Too many changes were submitted in a short period. Please wait and try again.</div>}
     {query.error === "forbidden" && <div className="notice error" role="alert">Your account does not have permission to access that resource.</div>}
     <div className="page-head dashboard-heading">
-      <div><div className="eyebrow">Your workspace · {user.role.replaceAll("_", " ")}</div><h1>Good to see you, {user.name.split(" ")[0]}.</h1><p className="muted" style={{ margin: 0 }}>Here is the latest picture of water-point service and repairs in your access scope.</p></div>
+      <div><div className="eyebrow">{user.role.replaceAll("_", " ")} workspace</div><h1>Service overview</h1><p className="muted" style={{ margin: 0 }}>Current water-point and repair activity in the records you can access.</p></div>
       <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
         {user.role === UserRole.TECHNICIAN ? <Link href="/technician/jobs" className="btn btn-primary"><Wrench size={16}/> Open my repair jobs</Link> : <Link href="/faults/new" className="btn btn-primary"><Plus size={16}/> Report a fault</Link>}
         {canManage && <Link href="/water-points/new" className="btn btn-secondary"><Waves size={16}/> Add water point</Link>}
@@ -47,12 +47,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <div className="split">
       <section className="card dashboard-recent">
         <div className="section-heading"><div><div className="eyebrow">Latest activity</div><h2 style={{ margin: "5px 0 0" }}>Recent fault reports</h2></div><Link href="/faults" className="text-link">View all <ArrowRight size={14}/></Link></div>
-        {faults.length === 0 ? <div className="empty">No fault reports yet. Submit the first report to begin tracking repairs.</div> : <div className="table-wrap"><table><thead><tr><th>Reference</th><th>Water point</th><th>Priority</th><th>Status</th></tr></thead><tbody>{faults.map((fault) => <tr key={fault.id}><td><Link href={`/faults/${fault.id}`} style={{ fontWeight: 800, color: "var(--blue)" }}>{fault.reference}</Link><div className="muted" style={{ fontSize: 11, marginTop: 4 }}>{fault.createdAt.toLocaleDateString("en-KE")}</div></td><td>{fault.waterPoint.name}<div className="muted" style={{ fontSize: 11 }}>{fault.waterPoint.county}</div></td><td><span className={`pill pill-${fault.priority.toLowerCase()}`}>{fault.priority}</span></td><td><span className="pill">{fault.status.replaceAll("_", " ")}</span></td></tr>)}</tbody></table></div>}
+        {faults.length === 0 ? <div className="empty">No fault reports yet. Submit the first report to begin tracking repairs.</div> : <div className="table-wrap"><table><thead><tr><th>Reference</th><th>Water point</th><th>Priority</th><th>Status</th></tr></thead><tbody>{faults.map((fault) => <tr key={fault.id}><td><Link href={`/faults/${fault.id}`} style={{ fontWeight: 800, color: "var(--accent)" }}>{fault.reference}</Link><div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{fault.createdAt.toLocaleDateString("en-KE")}</div></td><td>{fault.waterPoint.name}<div className="muted" style={{ fontSize: 13 }}>{fault.waterPoint.county}</div></td><td><span className={`pill pill-${fault.priority.toLowerCase()}`}>{fault.priority}</span></td><td><span className="pill">{fault.status.replaceAll("_", " ")}</span></td></tr>)}</tbody></table></div>}
       </section>
       <aside className="card dashboard-aside">
-        <div className="eyebrow">At a glance</div><h2 style={{ marginTop: 5 }}>Team and service</h2>
-        {technicians !== null && <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid #edf2f7" }}><span className="muted" style={{ fontSize: 13 }}>Active technicians</span><strong>{technicians}</strong></div>}
-        <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid #edf2f7" }}><span className="muted" style={{ fontSize: 13 }}>Your role</span><strong style={{ fontSize: 12 }}>{user.role}</strong></div>
+        <h2 style={{ marginTop: 0 }}>Team and service</h2>
+        {technicians !== null && <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--line)" }}><span className="muted" style={{ fontSize: 15 }}>Active technicians</span><strong>{technicians}</strong></div>}
+        <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--line)" }}><span className="muted" style={{ fontSize: 15 }}>Your role</span><strong style={{ fontSize: 16 }}>{user.role}</strong></div>
         <div className="workflow-note"><Droplets size={18}/><p>A repair is not marked restored until a community member or authorised operator confirms that water is flowing again.</p></div>
       </aside>
     </div>

@@ -82,8 +82,8 @@ export default async function FaultsPage({ searchParams }: { searchParams: Promi
       {faults.length === 0 ? <div className="empty">No fault reports match these filters.</div> : <>
         <div className="table-wrap"><table><thead><tr><th>Reference</th><th>Water point</th><th>Reported by</th><th>Priority</th><th>Status</th><th>Reported</th></tr></thead><tbody>
           {faults.map((fault) => <tr key={fault.id}>
-            <td><Link href={`/faults/${fault.id}`} style={{ fontWeight: 800, color: "var(--blue)" }}>{fault.reference}</Link></td>
-            <td><Link href={`/water-points/${fault.waterPoint.id}`}>{fault.waterPoint.name}</Link><div className="muted" style={{ fontSize: 11 }}>{fault.waterPoint.county} · {fault.waterPoint.code}</div></td>
+            <td><Link href={`/faults/${fault.id}`} style={{ fontWeight: 800, color: "var(--accent)" }}>{fault.reference}</Link></td>
+            <td><Link href={`/water-points/${fault.waterPoint.id}`}>{fault.waterPoint.name}</Link><div className="muted" style={{ fontSize: 13 }}>{fault.waterPoint.county} · {fault.waterPoint.code}</div></td>
             <td>{fault.reporter.name}</td>
             <td><span className={`pill pill-${fault.priority.toLowerCase()}`}>{fault.priority}</span></td>
             <td><span className="pill">{fault.status.replaceAll("_", " ")}</span></td>

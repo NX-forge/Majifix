@@ -46,7 +46,7 @@ export function ResetPasswordForm({ token, invalidLink = false }: { token?: stri
 
   return <form action={submit} className="card auth-card">
     <div className="eyebrow">Account recovery</div>
-    <h1 style={{ fontSize: 28 }}>Choose a new password</h1>
+    <h1 style={{ fontSize: 32 }}>Choose a new password</h1>
     {complete ? <div className="notice" role="status">Your password has been updated. Redirecting you to sign in…</div> : <>
       {(!token || invalidLink) && <div className="notice error">This reset link is missing, invalid or expired. Request a new password reset link.</div>}
       {error && <div className="notice error" role="alert">{error}</div>}
@@ -60,6 +60,6 @@ export function ResetPasswordForm({ token, invalidLink = false }: { token?: stri
       </div>
       <button className="btn btn-primary" disabled={busy || !token || invalidLink} style={{ width: "100%" }}>{busy ? "Updating…" : "Update password"}</button>
     </>}
-    <p style={{ textAlign: "center", margin: "18px 0 0", fontSize: 13 }}><Link href="/login" style={{ color: "var(--blue)", fontWeight: 700 }}>Return to sign in</Link></p>
+    <p style={{ textAlign: "center", margin: "18px 0 0", fontSize: 15 }}><Link href="/login" style={{ color: "var(--accent)", fontWeight: 700 }}>Return to sign in</Link></p>
   </form>;
 }

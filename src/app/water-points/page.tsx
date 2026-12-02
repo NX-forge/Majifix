@@ -104,8 +104,8 @@ export default async function WaterPointsPage({ searchParams }: { searchParams: 
       {points.length === 0 ? <div className="empty">No water points match these filters. {canManage ? "Register a water point or clear the filters." : "Try changing your search."}</div> : <>
         <div className="table-wrap"><table><thead><tr><th>Code / Name</th><th>Location</th><th>Type</th><th>People served</th><th>Status</th><th>Reports</th><th> </th></tr></thead><tbody>
           {points.map((point) => <tr key={point.id}>
-            <td><Link href={`/water-points/${point.id}`} style={{ fontWeight: 800, color: "var(--blue)" }}>{point.name}</Link><div className="muted" style={{ fontSize: 11 }}>{point.code}</div></td>
-            <td>{point.community || point.subCounty || point.county}<div className="muted" style={{ fontSize: 11 }}>{point.county}</div></td>
+            <td><Link href={`/water-points/${point.id}`} style={{ fontWeight: 800, color: "var(--accent)" }}>{point.name}</Link><div className="muted" style={{ fontSize: 13 }}>{point.code}</div></td>
+            <td>{point.community || point.subCounty || point.county}<div className="muted" style={{ fontSize: 13 }}>{point.county}</div></td>
             <td>{point.type.replaceAll("_", " ")}</td><td>{point.peopleServed === null ? "Not recorded" : point.peopleServed.toLocaleString("en-KE")}</td>
             <td><span className={`pill ${point.status === "OPERATIONAL" ? "pill-restored" : point.status === "NON_OPERATIONAL" ? "pill-critical" : ""}`}>{point.status === "UNKNOWN" ? "Not verified" : point.status.replaceAll("_", " ")}</span></td>
             <td>{point._count.faults}</td><td><Link className="btn btn-secondary" href={`/water-points/${point.id}`}>View</Link></td>

@@ -46,7 +46,7 @@ export function ChangePasswordForm() {
 
   return <form action={submit} data-password-form className="card">
     <h2>Change password</h2>
-    <p className="muted" style={{ fontSize: 13 }}>Use your current password to set a new one. Other active sessions will be revoked.</p>
+    <p className="muted" style={{ fontSize: 15 }}>Use your current password to set a new one. Other active sessions will be revoked.</p>
     {error && <div className="notice error" role="alert">{error}</div>}
     {message && <div className="notice" role="status">{message}</div>}
     <div className="form-grid">

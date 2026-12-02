@@ -25,7 +25,7 @@ export default async function NotificationsPage() {
   ]);
 
   return <div className="notification-page">
-    <div className="page-head"><div><p className="eyebrow">YOUR UPDATES</p><h1>Notifications</h1><p className="muted">{unreadCount} unread · Showing your latest 100 notifications</p></div>{unreadCount > 0 && <form action={markAllNotificationsReadAction}><button className="btn btn-secondary" type="submit">Mark all as read</button></form>}</div>
+    <div className="page-head"><div><p className="eyebrow">Your updates</p><h1>Notifications</h1><p className="muted">{unreadCount} unread · Showing your latest 100 notifications</p></div>{unreadCount > 0 && <form action={markAllNotificationsReadAction}><button className="btn btn-secondary" type="submit">Mark all as read</button></form>}</div>
     <section className="card">
       <h2>Recent activity</h2>
       {notifications.length === 0 ? <p className="muted">You do not have any notifications yet. Updates about your reports and repair work will appear here.</p> : <div className="timeline">{notifications.map((notification) => <article key={notification.id} className="timeline-item" style={{ alignItems: "flex-start", opacity: notification.readAt ? 0.72 : 1 }}>

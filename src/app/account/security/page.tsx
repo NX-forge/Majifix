@@ -42,13 +42,13 @@ export default async function AccountSecurityPage({ searchParams }: { searchPara
       <ChangePasswordForm />
       <section className="card">
         <h2>Active sessions</h2>
-        <p className="muted" style={{ fontSize: 13 }}>Sessions expire 12 hours after their last refresh. Active sessions refresh hourly. Account access changes revoke all sessions.</p>
+        <p className="muted" style={{ fontSize: 15 }}>Sessions expire 12 hours after their last refresh. Active sessions refresh hourly. Account access changes revoke all sessions.</p>
         {sessions.length === 0 ? <div className="empty">No active sessions found.</div> : sessions.map((session) => {
           const isCurrent = session.id === currentSession.id;
-          return <div key={session.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "13px 0", borderBottom: "1px solid #edf2f7" }}>
+          return <div key={session.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "13px 0", borderBottom: "1px solid var(--line)" }}>
             <div>
-              <strong style={{ fontSize: 13 }}>{describeDevice(session.userAgent)}</strong>
-              <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>Last active {session.updatedAt.toLocaleString("en-KE")} · Expires {session.expiresAt.toLocaleString("en-KE")}</div>
+              <strong style={{ fontSize: 15 }}>{describeDevice(session.userAgent)}</strong>
+              <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>Last active {session.updatedAt.toLocaleString("en-KE")} · Expires {session.expiresAt.toLocaleString("en-KE")}</div>
               {isCurrent && <span className="pill pill-restored" style={{ marginTop: 6 }}>Current session</span>}
             </div>
             {!isCurrent && <RevokeSessionButton sessionId={session.id} />}
