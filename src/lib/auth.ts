@@ -18,18 +18,21 @@ if (process.env.NODE_ENV === "production" && (!process.env.RESEND_API_KEY || !pr
   throw new Error("RESEND_API_KEY and RESEND_FROM_EMAIL must be configured in production to support account verification and recovery.");
 }
 
-function dispatchAuthEmail(input: {
+async function dispatchAuthEmail(input: {
   to: string;
   subject: string;
   title: string;
   message: string;
   url: string;
   action: string;
-}) {
+}): Promise<void> {
   const template = authEmailTemplate(input.title, input.message, input.url, input.action);
-  void sendAuthEmail({ to: input.to, subject: input.subject, ...template }).catch((error: unknown) => {
+  try {
+    await sendAuthEmail({ to: input.to, subject: input.subject, ...template });
+  } catch (error) {
     console.error("MajiFix authentication email could not be delivered.", error);
-  });
+    throw error;
+  }
 }
 
 export const auth = betterAuth({
@@ -51,7 +54,7 @@ export const auth = betterAuth({
     resetPasswordTokenExpiresIn: 60 * 30,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      dispatchAuthEmail({
+      await dispatchAuthEmail({
         to: user.email,
         subject: "Reset your MajiFix password",
         title: "Reset your password",
@@ -67,7 +70,7 @@ export const auth = betterAuth({
     autoSignInAfterVerification: false,
     expiresIn: 60 * 60,
     sendVerificationEmail: async ({ user, url }) => {
-      dispatchAuthEmail({
+      await dispatchAuthEmail({
         to: user.email,
         subject: "Verify your MajiFix email address",
         title: "Verify your email address",
