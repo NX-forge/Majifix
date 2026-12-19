@@ -101,6 +101,57 @@ Access checks run on the server for page queries, server actions and evidence do
 2. People affected and downtime should be estimates when exact counts are unavailable.
 3. Do not mark a water point restored because a repair task was marked complete. Restoration requires the separate confirmation workflow.
 4. Treat water-quality concerns as reports requiring appropriate testing. The priority score does not determine whether water is safe to drink.
+
+## User-facing workflow
+
+### Creating a report
+
+1. An active administrator, operator or community member opens **Fault reports → Report a fault**. Technicians use their assigned repair-job workflow instead.
+2. The form lists only water points visible to that account. An operator sees only points assigned to them; community members and administrators use their respective registry access.
+3. The reporter selects a point and category, enters estimated impact and downtime, describes observable symptoms, indicates whether all service has stopped and whether another source is available, and may attach one evidence file.
+4. The server validates every field, reloads the point under the caller's access scope, validates file signature and size, checks duplicates, applies the per-user submission limit and writes the report and audit event transactionally.
+5. A successful report receives a reference in the form `MF-<year>-<12 uppercase hex characters>`, starts in `REPORTED`, stores its calculated priority and factor snapshot, and creates the initial timeline entry. The reporter is redirected to its detail page.
+
+The form presents validation, unavailable-point, evidence and rate-limit errors without exposing database details. A likely duplicate links back to the existing report, where the reporter can add information through the report workflow.
+
+### Finding and reviewing reports
+
+The **Fault reports** list is scoped to the current user's access and supports text search by reference, description, water-point name, code or county, plus filters for priority, status and category. Results are paginated at 20 records per page. The list shows matching, active and critical-active counts; active counts exclude `RESTORED`, `REJECTED` and `CANCELLED` reports. Selecting a reference opens its detail page and timeline.
+
+Administrators can review all reports. Operators can review reports for their assigned water points. Community members can review only reports they submitted. Technicians can see reports only through repair jobs assigned to them. The detail page applies these same access rules on the server.
+
+### Assessment and handoff
+
+An administrator or the operator assigned to the water point can assess reports in `REPORTED` or `UNDER_ASSESSMENT`. Assessment notes are required (4–1,000 characters). An `ASSESS` decision moves a new report to `UNDER_ASSESSMENT`; approval moves it to `APPROVED` and creates or updates the related repair job; rejection moves it to `REJECTED` and records the reason. Optional estimates must be between 0 and 1,000,000,000. State changes, notes and audit events are written server-side, with status rechecked during the transaction to prevent stale concurrent decisions.
+
+The broader repair workflow then handles assignment, technician acceptance, work updates, evidence, completion and restoration confirmation. Fault reporting itself does not mark the water point operational when a report is rejected or a repair is marked complete. See [Repair Management](REPAIR_MANAGEMENT.md) for assignment, cost decisions, repair updates, delays and community/operator restoration confirmation.
+
+## Notifications and audit history
+
+After report creation, the application attempts to notify the fault participants that the report was received and is awaiting review. Notification delivery failures are handled without undoing a successfully committed report. Later assessment and repair events use the notification workflow described in [Notifications](NOTIFICATIONS.md).
+
+Report creation writes a `FAULT_REPORTED` audit event in the same database transaction as the report. It records the actor, report reference, calculated priority and whether evidence was attached; it does not store the file contents in audit metadata. Status changes caused by active faults are recorded in water-point status history. Repair timeline entries retain assessment and workflow notes.
+
+## Offline drafting
+
+The new-report form saves the current fields to browser IndexedDB as the user edits, and saves an optional selected file as a local Blob. On return to the form, a saved draft for the same account is restored, including its evidence file when the browser supports restoring file inputs. The user can clear the saved draft explicitly. The page reports whether the browser is online or offline and provides a status message when storage or restoration fails.
+
+If the user tries to submit while offline, the form prevents the network submission and saves the latest draft. Once connected, the user reviews the restored report and submits it manually through the normal authenticated server action. The app does not automatically upload drafts or run background sync. Drafts are stored locally without application-level encryption, stay in that browser profile/device, and can be removed by browser storage cleanup. Shared-device users should clear drafts after use. IndexedDB availability, quota, and file restoration behavior depend on the browser.
+
+## Data and implementation boundaries
+
+- A report belongs to one registered water point and one reporter. The human-readable reference is unique; the report stores the selected category, description, impact estimates, interruption flags, current status, current priority, calculated score and factor snapshot.
+- Evidence is a separate private database record linked to the report and uploader. The application accepts one file per submission, with a 4 MB limit, and detects JPEG, PNG, WebP or PDF from file signatures rather than trusting the browser MIME type. Downloads are authorized against the parent fault and delivered as attachments with `nosniff` and private no-store caching.
+- Duplicate matching uses reporter, water point, category, active status and a 30-minute lookback. It is a usability check and does not make concurrent submissions globally idempotent.
+- The submission throttle is 10 reports per reporter per fixed 60-minute window. It is enforced in PostgreSQL with conditional updates so concurrent submissions cannot exceed the limit.
+- Priority is calculated from the water point's registered school/health-facility data plus the submitted impact values. The stored factor snapshot preserves the basis used at submission even if registry details later change. Authorized priority overrides require a reason and preserve the original calculated score.
+- The public water-point registry does not expose other community reporters' identities or private fault histories. Server-side queries and mutations enforce the access policy; UI visibility alone is not relied on.
+
+## Verification and known limitations
+
+Automated tests cover report policy, report validation/priority policies, evidence file validation, access boundaries, rate limiting, notifications and related repair workflow rules. The exact tests run in the current checkout are listed in [Testing Strategy](TESTING.md). Database-backed integration and browser end-to-end coverage require the dedicated disposable test database and test accounts described there.
+
+Offline support currently covers drafting only. It requires the report form to have been loaded while online, because the authenticated page and its current water-point choices come from the server. There is no cached offline report list, offline account access, automatic/background queue processing, cross-device sync, or guarantee that browser storage persists. Existing duplicate detection is not a full idempotency key, so users should check the report list if a connection drops during an online submission and its result is uncertain.
 # Offline report drafts
 
 The new fault form keeps an in-progress report on the current device using IndexedDB. When the browser is offline, form edits and an optional supported evidence file are saved locally; submitting while offline saves the latest values and explains that the user must reconnect before the existing authenticated server action can submit the report. The saved draft is restored for the same signed-in account when the form is reopened, and can be explicitly cleared.
