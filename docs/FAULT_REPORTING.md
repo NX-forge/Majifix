@@ -101,3 +101,8 @@ Access checks run on the server for page queries, server actions and evidence do
 2. People affected and downtime should be estimates when exact counts are unavailable.
 3. Do not mark a water point restored because a repair task was marked complete. Restoration requires the separate confirmation workflow.
 4. Treat water-quality concerns as reports requiring appropriate testing. The priority score does not determine whether water is safe to drink.
+# Offline report drafts
+
+The new fault form keeps an in-progress report on the current device using IndexedDB. When the browser is offline, form edits and an optional supported evidence file are saved locally; submitting while offline saves the latest values and explains that the user must reconnect before the existing authenticated server action can submit the report. The saved draft is restored for the same signed-in account when the form is reopened, and can be explicitly cleared.
+
+Drafts never leave the device until the user submits while online. They are not encrypted by the application, are not shared across devices or browsers, and may be removed by browser storage cleanup. Users should avoid saving sensitive details on shared devices and clear a draft after use. This provides offline drafting, not background or automatic submission.

@@ -4,6 +4,7 @@ import { createFaultReportAction } from "@/lib/actions";
 import { requireUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { waterPointVisibilityWhere } from "@/lib/water-point-policy";
+import { OfflineFaultForm } from "@/components/offline-fault-form";
 
 const errorMessages: Record<string, string> = {
   invalid: "Check the report details and correct the highlighted information.",
@@ -43,7 +44,7 @@ export default async function NewFaultPage({ searchParams }: { searchParams: Pro
     {points.length === 0 ? (
       <div className="notice">No water points are available in your registry access. Ask an administrator or assigned operator to check the registry.</div>
     ) : (
-      <form action={createFaultReportAction} className="card">
+      <OfflineFaultForm owner={user.id} action={createFaultReportAction}>
         <div className="form-grid">
           <div className="field full">
             <label htmlFor="waterPointId">Water point</label>
@@ -100,7 +101,7 @@ export default async function NewFaultPage({ searchParams }: { searchParams: Pro
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 22 }}>
           <button className="btn btn-primary" type="submit">Submit fault report</button>
         </div>
-      </form>
+      </OfflineFaultForm>
     )}
   </>;
 }
