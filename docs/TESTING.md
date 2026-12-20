@@ -116,3 +116,9 @@ Copy `.env.test.example` to `.env.test` and point `DATABASE_URL` and `TEST_DATAB
 ## Phase 9 UI coverage
 
 The Playwright security suite also checks the public mobile navigation menu, narrow-screen navigation behavior, and role-aware visibility of team and analytics navigation links. Run `pnpm test:e2e` with the configured test environment. The mobile public-navigation tests do not require authenticated test users.
+
+## Offline draft storage checks
+
+- `src/__tests__/offline-drafts.test.ts` verifies unavailable IndexedDB and quota exhaustion produce actionable storage errors.
+- `e2e/offline-drafts.spec.ts` verifies multiple independent drafts, Blob evidence restoration, explicit deletion and persistence after closing and reopening a tab. It requires dedicated active community credentials in `.env.test`.
+- Existing drafts are upgraded in place when the IndexedDB version changes. A dedicated legacy-schema migration test is still outstanding.

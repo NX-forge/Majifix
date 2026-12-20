@@ -98,9 +98,6 @@ export default async function NewFaultPage({ searchParams }: { searchParams: Pro
             <div className="notice" style={{ margin: 0 }}>MajiFix calculates a suggested priority from the information provided and the water point&apos;s registered facilities. An authorised operator can change it with a recorded reason.</div>
           </div>
         </div>
-        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 22 }}>
-          <button className="btn btn-primary" type="submit">Submit fault report</button>
-        </div>
       </OfflineFaultForm>
     )}
   </>;
