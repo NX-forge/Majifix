@@ -12,6 +12,7 @@ import {
   releaseOfflineFaultSubmission,
   retryOfflineFaultSubmission,
   removeOfflineFaultSubmission,
+  resumeOfflineFaultSubmissions,
   removeOfflineFaultDraft,
   saveOfflineFaultDraft,
 } from "@/lib/offline-drafts";
@@ -41,6 +42,7 @@ describe("offline fault draft storage errors", () => {
       () => releaseOfflineFaultSubmission({ id: "report-1", owner: "account-1", leaseId: "lease", state: "FAILED" }),
       () => retryOfflineFaultSubmission("report-1", "account-1"),
       () => removeOfflineFaultSubmission("report-1", "account-1"),
+      () => resumeOfflineFaultSubmissions("account-1"),
     ];
 
     for (const operation of operations) {

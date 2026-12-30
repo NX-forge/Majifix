@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { listOfflineFaultSubmissions, type OfflineFaultSubmission } from "@/lib/offline-drafts";
+import { listOfflineFaultSubmissions, resumeOfflineFaultSubmissions, type OfflineFaultSubmission } from "@/lib/offline-drafts";
 import { syncPendingFaultReports } from "@/lib/fault-report-sync";
 
 type BackgroundSyncRegistration = ServiceWorkerRegistration & {
@@ -69,8 +69,10 @@ export function FaultReportSync({ owner }: { owner: string }) {
         navigator.serviceWorker.addEventListener("message", onWorkerMessage);
       }
       try {
+        const resumed = await resumeOfflineFaultSubmissions(owner);
         const initial = await refresh();
         if (!active) return;
+        if (resumed > 0) setMessage(`${resumed} report(s) resumed after signing in to this account.`);
         if (initial.some((record) => record.state === "PENDING")) await registerBackgroundSync();
         requestSync();
       } catch (error) {

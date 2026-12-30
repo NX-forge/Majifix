@@ -165,4 +165,8 @@ The fault form uses one IndexedDB database with separate stores for saved drafts
 
 Queue records track `PENDING`, `SYNCING`, `SYNCED`, `FAILED` or `NEEDS_AUTH`, attempt count, last attempt time, next retry time and server reference. A storage claim changes only a due pending item to `SYNCING` and uses a short lease to prevent concurrent processing. Expired claims are recovered as `PENDING` when the queue is next retrieved. Failed or authentication-blocked records can be manually returned to pending.
 
+Evidence has its own local state: `NONE`, `PENDING`, `UPLOADING` or `UPLOADED`. Report fields and evidence are sent together using the existing authenticated report endpoint and its idempotency key; the backend stores the report and evidence in one transaction. The local Blob is retained on all failures and after acknowledgement until the user deletes the local copy. If a response is lost after commit, retry returns the original server report and reference instead of creating a second attachment.
+
 Drafts and queued reports stay in the current browser profile/device, are not encrypted by the application, and may be removed by browser storage cleanup. IndexedDB availability, quota and evidence file-input restoration depend on the browser.
+
+Sign-out does not remove local records. Only records belonging to the authenticated account are shown; syncing requires that same account and server-side permissions are checked again. On a shared device, use a separate browser profile and delete local drafts and queued copies before handing over the profile.

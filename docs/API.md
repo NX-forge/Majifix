@@ -80,6 +80,7 @@ Status changes are written to `WaterPointStatusChange` and `AuditLog` in one dat
 | `GET /faults/new` | Admin, operator, community | Show the fault-report form and water points the caller may report against |
 | `createFaultReportAction` | Admin, operator, community | Validate, deduplicate, prioritise and create the report, optional evidence and audit records in one transaction |
 | `POST /api/fault-reports/sync` | Active admin, operator, community | Accept a multipart report with a required client UUID, create it transactionally, or return the original report on retry |
+| `GET /api/fault-reports/sync` | Signed-in account | Return the current active account ID so Background Sync can verify the owner before sending any queued report data |
 | `GET /faults/:id` | Report owner, assigned operator, assigned technician, admin | Show report details, score factors, evidence metadata and timeline |
 | `GET /api/fault-evidence/:id` | Users allowed to view the related fault | Download private evidence with attachment disposition and no-store caching |
 | `assessFaultAction` | Admin or assigned operator | Start assessment, approve or reject with notes |
@@ -90,6 +91,8 @@ Evidence uploads accept one JPEG, PNG, WebP or PDF file up to 4 MB. Server-side 
 Fault report submissions are limited to 10 per user per fixed 60-minute window. A likely duplicate active report by the same user, for the same water point and category within 30 minutes, redirects to the existing report.
 
 `POST /api/fault-reports/sync` requires the same-origin `Origin` header, an active authenticated account, and multipart fields matching the fault-report form plus `clientSubmissionId` (UUID) and `expectedReporterId` (the account that owns the local outbox item). The server checks that expected account against the authenticated session before creation, so a queued report is never submitted under a different account. It returns JSON: `201 { status: "submitted", reportId, reference }` for a new report; `200 { status: "already-submitted", reportId, reference }` when that reporter already used the key; `409 { status: "duplicate", reportId, reference }` for the separate 30-minute business duplicate safeguard; `429` for the existing per-user limit; and structured `4xx` results for authorization, validation and evidence failures. A caller must reuse the same key for every retry. The key is unique in PostgreSQL; successful retries do not create a second report, repeat report side effects or consume another rate-limit slot.
+
+`GET /api/fault-reports/sync` returns only `{ status: "authenticated", userId }` for an active session. Background Sync uses it to compare the cookie's account with the queue's owner tag before opening or sending that account's report payload. Unauthenticated or inactive sessions are not sent report data.
 
 
 ## Repair management server actions

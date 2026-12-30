@@ -18,9 +18,11 @@ export type OfflineFaultDraft = {
 };
 
 export type OfflineFaultSubmissionState = "PENDING" | "SYNCING" | "SYNCED" | "FAILED" | "NEEDS_AUTH";
+export type OfflineFaultEvidenceState = "NONE" | "PENDING" | "UPLOADING" | "UPLOADED";
 export type OfflineFaultSubmission = Omit<OfflineFaultDraft, "state"> & {
   clientSubmissionId: string;
   state: OfflineFaultSubmissionState;
+  evidenceState: OfflineFaultEvidenceState;
   attemptCount: number;
   lastAttemptAt: number | null;
   lastError?: string;
@@ -36,7 +38,7 @@ const STORE = "fault-reports";
 const OWNER_INDEX = "owner";
 const SUBMISSION_STORE = "fault-submissions";
 const STATE_INDEX = "state";
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 const PROCESSING_LEASE_MS = 2 * 60 * 1000;
 
 export class OfflineDraftStorageError extends Error {
@@ -109,6 +111,20 @@ function openDatabase(): Promise<IDBDatabase> {
           });
         } else if (value.state !== "DRAFT") {
           cursor.update({ ...value, state: "DRAFT" });
+        }
+        cursor.continue();
+      };
+
+      const submissionCursor = submissions.openCursor();
+      submissionCursor.onsuccess = () => {
+        const cursor = submissionCursor.result;
+        if (!cursor) return;
+        const record = cursor.value as Partial<OfflineFaultSubmission>;
+        if (!record.evidenceState) {
+          const evidenceState: OfflineFaultEvidenceState = !record.evidence
+            ? "NONE"
+            : record.state === "SYNCED" ? "UPLOADED" : "PENDING";
+          cursor.update({ ...record, evidenceState });
         }
         cursor.continue();
       };
@@ -280,6 +296,7 @@ export async function queueOfflineFaultSubmission(input: {
         updatedAt: now,
         clientSubmissionId: crypto.randomUUID(),
         state: "PENDING",
+        evidenceState: draft.evidence || input.evidence ? "PENDING" : "NONE",
         attemptCount: 0,
         lastAttemptAt: null,
       };
@@ -315,7 +332,7 @@ export async function listOfflineFaultSubmissions(owner: string): Promise<Offlin
       const now = Date.now();
       const records = request.result as OfflineFaultSubmission[];
       const recovered = records.map((record) => record.state === "SYNCING" && (record.leaseExpiresAt ?? 0) <= now
-        ? { ...record, state: "PENDING" as const, leaseId: undefined, leaseExpiresAt: undefined, lastError: "Previous processing was interrupted; ready to retry.", nextAttemptAt: now }
+        ? { ...record, state: "PENDING" as const, evidenceState: record.evidence ? "PENDING" as const : "NONE" as const, leaseId: undefined, leaseExpiresAt: undefined, lastError: "Previous processing was interrupted; ready to retry.", nextAttemptAt: now }
         : record);
       for (const record of recovered) if (record.state === "PENDING" && records.find((item) => item.id === record.id)?.state === "SYNCING") stores[SUBMISSION_STORE].put(record);
       resolve(recovered.sort((a, b) => b.updatedAt - a.updatedAt));
@@ -332,7 +349,7 @@ export async function claimOfflineFaultSubmission(id: string, owner: string): Pr
       const record = request.result as OfflineFaultSubmission | undefined;
       if (!record || record.owner !== owner || record.state !== "PENDING" || (record.nextAttemptAt ?? 0) > Date.now()) return resolve(null);
       const now = Date.now();
-      const claimed: OfflineFaultSubmission = { ...record, state: "SYNCING", attemptCount: record.attemptCount + 1, lastAttemptAt: now, updatedAt: now, leaseId: crypto.randomUUID(), leaseExpiresAt: now + PROCESSING_LEASE_MS };
+      const claimed: OfflineFaultSubmission = { ...record, state: "SYNCING", evidenceState: record.evidence ? "UPLOADING" : "NONE", attemptCount: record.attemptCount + 1, lastAttemptAt: now, updatedAt: now, leaseId: crypto.randomUUID(), leaseExpiresAt: now + PROCESSING_LEASE_MS };
       const put = store.put(claimed);
       put.onsuccess = () => resolve(claimed);
       put.onerror = () => reject(put.error);
@@ -351,6 +368,7 @@ export async function completeOfflineFaultSubmission(input: { id: string; owner:
       const updated: OfflineFaultSubmission = {
         ...record,
         state: "SYNCED",
+        evidenceState: record.evidence ? "UPLOADED" : "NONE",
         serverReportId: input.reportId,
         serverReference: input.reference,
         updatedAt: Date.now(),
@@ -374,10 +392,27 @@ export async function releaseOfflineFaultSubmission(input: { id: string; owner: 
     request.onsuccess = () => {
       const record = request.result as OfflineFaultSubmission | undefined;
       if (!record || record.owner !== input.owner || record.state !== "SYNCING" || record.leaseId !== input.leaseId) return resolve(false);
-      const updated = { ...record, state: input.state, updatedAt: Date.now(), leaseId: undefined, leaseExpiresAt: undefined, nextAttemptAt: input.nextAttemptAt, ...(input.error ? { lastError: input.error } : {}) };
+      const updated = { ...record, state: input.state, evidenceState: record.evidence ? "PENDING" : "NONE", updatedAt: Date.now(), leaseId: undefined, leaseExpiresAt: undefined, nextAttemptAt: input.nextAttemptAt, ...(input.error ? { lastError: input.error } : {}) };
       const put = store.put(updated);
       put.onsuccess = () => resolve(true);
       put.onerror = () => reject(put.error);
+    };
+    request.onerror = () => reject(request.error);
+  }, [SUBMISSION_STORE]);
+}
+
+/** Resume reports blocked by an expired session only when that same account is authenticated again. */
+export async function resumeOfflineFaultSubmissions(owner: string): Promise<number> {
+  return runTransaction<number>("readwrite", (stores, _transaction, resolve, reject) => {
+    const store = stores[SUBMISSION_STORE];
+    const request = store.index(OWNER_INDEX).getAll(owner);
+    request.onsuccess = () => {
+      const needsAuth = (request.result as OfflineFaultSubmission[]).filter((record) => record.state === "NEEDS_AUTH");
+      const now = Date.now();
+      for (const record of needsAuth) {
+        store.put({ ...record, state: "PENDING", evidenceState: record.evidence ? "PENDING" : "NONE", nextAttemptAt: now, lastError: undefined, updatedAt: now });
+      }
+      resolve(needsAuth.length);
     };
     request.onerror = () => reject(request.error);
   }, [SUBMISSION_STORE]);

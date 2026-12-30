@@ -24,5 +24,6 @@ describe("fault report synchronisation retry policy", () => {
     expect(classifySyncResponse(429, "rate-limited")).toBe("retry");
     expect(classifySyncResponse(503, "server-error")).toBe("retry");
     expect(classifySyncResponse(422, "unsupported-evidence")).toBe("permanent");
+    expect(classifySyncResponse(404, "water-point-unavailable")).toBe("permanent");
   });
 });

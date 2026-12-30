@@ -10,6 +10,7 @@ import {
   listOfflineFaultSubmissions,
   queueOfflineFaultSubmission,
   retryOfflineFaultSubmission,
+  removeOfflineFaultSubmission,
   saveOfflineFaultDraft,
   type OfflineFaultDraft,
   type OfflineFaultEvidence,
@@ -283,6 +284,17 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
     }
   }
 
+  async function deleteQueuedSubmission(id: string) {
+    if (!window.confirm("Delete this local queued report and its evidence? If it has not synced, it will not be submitted.")) return;
+    try {
+      const removed = await removeOfflineFaultSubmission(id, owner);
+      await refreshSubmissions();
+      setMessage(removed ? "Local queued report and evidence deleted." : "That report is currently processing or is no longer available.");
+    } catch (error) {
+      setMessage(errorMessage(error));
+    }
+  }
+
 
   return <>
     <section className="card" aria-label="Pending fault reports" style={{ marginBottom: 18 }}>
@@ -290,10 +302,13 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
       <p className="muted" style={{ margin: 0 }}>Queued reports are sent automatically when the backend is reachable. You can review their server reference here after sync.</p>
       {submissions.length > 0 && <ul style={{ listStyle: "none", padding: 0, margin: "14px 0 0", display: "grid", gap: 8 }}>
         {submissions.map((submission) => <li key={submission.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", borderTop: "1px solid var(--line)", paddingTop: 10 }}>
-          <span><strong>{String(submission.fields.category || "New report").replaceAll("_", " ")}</strong><span className="muted"> · {submission.state}{submission.serverReference ? ` · Reference: ${submission.serverReference}` : ""} · Attempted {submission.attemptCount} time(s){submission.evidence ? ` · Evidence: ${submission.evidence.name}` : ""}</span>{submission.lastError && <span className="muted"> · {submission.lastError}</span>}</span>
-          {submission.state === "FAILED" || submission.state === "NEEDS_AUTH"
-            ? <button type="button" className="btn btn-secondary" onClick={() => void requestManualRetry(submission.id)}>Return to pending</button>
-            : null}
+          <span><strong>{String(submission.fields.category || "New report").replaceAll("_", " ")}</strong><span className="muted"> · {submission.state}{submission.serverReference ? ` · Reference: ${submission.serverReference}` : ""} · Attempted {submission.attemptCount} time(s){submission.evidence ? ` · Evidence: ${submission.evidence.name} (${submission.evidenceState})` : ""}</span>{submission.lastError && <span className="muted"> · {submission.lastError}</span>}</span>
+          <span style={{ display: "flex", gap: 8 }}>
+            {submission.state === "FAILED" || submission.state === "NEEDS_AUTH"
+              ? <button type="button" className="btn btn-secondary" onClick={() => void requestManualRetry(submission.id)}>Return to pending</button>
+              : null}
+            {submission.state !== "SYNCING" && <button type="button" className="btn btn-secondary" onClick={() => void deleteQueuedSubmission(submission.id)}>Delete local copy</button>}
+          </span>
         </li>)}
       </ul>}
     </section>

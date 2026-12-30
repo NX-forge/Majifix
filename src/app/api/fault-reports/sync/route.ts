@@ -10,6 +10,15 @@ function json(body: Record<string, unknown>, status: number) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+/** Background Sync checks the cookie owner before it reads/sends an account's report payload. */
+export async function GET() {
+  const session = await getSession();
+  if (!session?.user) return json({ status: "unauthenticated" }, 401);
+  const user = session.user as typeof session.user & { accountStatus?: "PENDING" | "ACTIVE" | "SUSPENDED" };
+  if (!isAccountActive(user.accountStatus)) return json({ status: "account-inactive" }, 403);
+  return json({ status: "authenticated", userId: user.id }, 200);
+}
+
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin || origin !== new URL(request.url).origin) {
@@ -95,7 +104,9 @@ export async function POST(request: Request) {
         return json({ status: "forbidden", message: "This request cannot be completed for the current account." }, 403);
     }
   } catch (error) {
-    console.error("MajiFix fault-report sync request failed.", { reporterId: actor.id, error });
+    const rawCode = typeof error === "object" && error !== null && "code" in error ? error.code : null;
+    const errorCode = typeof rawCode === "string" && /^[A-Z][0-9]{4}$/.test(rawCode) ? rawCode : "unknown";
+    console.error("MajiFix fault-report sync request failed.", { errorCode });
     return json({ status: "server-error", message: "The report could not be submitted. Retry with the same client submission UUID." }, 500);
   }
 }

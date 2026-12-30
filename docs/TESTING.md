@@ -137,3 +137,10 @@ The Playwright security suite also checks the public mobile navigation menu, nar
 - `e2e/offline-drafts.spec.ts` queues multiple reports with evidence, refreshes the browser, simulates an expired processing lease, loses an HTTP response after the server has committed, and verifies idempotent retry references and independent completion. It needs an active community E2E account and the configured database.
 - The foreground engine runs from the authenticated app shell and retries due records on startup, connectivity recovery, focus, visibility and manual request. `public/service-worker.js` processes owner-tagged Background Sync events where supported. Browser Background Sync coverage is not guaranteed by the default Playwright configuration; the E2E scenario blocks service workers to verify the reliable foreground fallback.
 - `SYNCED` is only written after the API returns `submitted` or `already-submitted` with the server report ID and reference.
+
+## Offline evidence and authentication recovery checks
+
+- `src/__tests__/fault-report-idempotency.test.ts` verifies that a queued operator report is rejected when the water point is no longer assigned to that operator.
+- `e2e/offline-drafts.spec.ts` includes an account-mismatch rejection and an auth-recovery scenario that preserves evidence across sign-out, hides the first account's queue while another account is signed in, and resumes only after the originating account returns. The account-switch scenario requires `E2E_SECOND_COMMUNITY_EMAIL` and `E2E_SECOND_COMMUNITY_PASSWORD` in addition to the first community test account.
+- A dropped response after successful API commit is retried with the same idempotency key; the API returns the original report and attachment remains represented as `UPLOADED` only after acknowledgement.
+- Sign-out intentionally does not clear IndexedDB. Browser profile access is not encryption: use separate profiles on shared devices and remove local report/evidence copies explicitly.

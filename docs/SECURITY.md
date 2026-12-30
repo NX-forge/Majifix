@@ -64,6 +64,14 @@ This checklist is not a security certification. Complete a security review befor
 - Priority overrides require a reason and are recorded in both the repair timeline and audit log.
 - Fault report submission has duplicate and per-user rate safeguards.
 
+## Offline report data on shared devices
+
+- Drafts, pending report payloads and evidence Blobs are stored in the browser's IndexedDB for that browser profile. They are not encrypted by the application; a person with access to the browser profile or developer tools can inspect them.
+- Local records include the originating account ID and the UI lists records only for the currently authenticated account. Sign-out intentionally preserves drafts and queued reports so they can be recovered later. Use separate operating-system/browser profiles on shared devices, avoid entering sensitive details there, and explicitly delete local drafts and queued copies before handing the profile to another person.
+- The sync endpoint compares the queued account ID with the current authenticated session, then rechecks account status, role, water-point visibility and operator assignment through the existing server workflow. A different account cannot submit or view the previous account's queue through the app.
+- A permission or assignment change is enforced by the server. Such a report remains local as a failed item with its evidence; synchronisation does not weaken the current access policy.
+- Evidence remains in IndexedDB after acknowledgement until the user deletes the local copy or browser storage is cleared. Browser storage can also be evicted by the browser or device.
+
 
 ## Repair workflow controls
 

@@ -26,7 +26,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       </header>
       <main id="main-content" className="shell" tabIndex={-1}>
         <div className="container">
-          {signedInUser && <FaultReportSync owner={signedInUser.id} />}
+          {signedInUser && <FaultReportSync key={signedInUser.id} owner={signedInUser.id} />}
           {children}
         </div>
       </main>
