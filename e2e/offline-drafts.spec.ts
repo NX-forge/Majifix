@@ -151,8 +151,11 @@ test("offline submissions move drafts into the persistent queue with evidence", 
     page = await context.newPage();
     await page.goto("/faults/new");
     await expect(page.getByRole("heading", { name: "Submission queue (2)" })).toBeVisible();
-    await expect(page.getByText(/SYNCED.*Reference: MF-/)).toHaveCount(1);
-    await expect(page.getByText(/PENDING.*Attempted.*Evidence: .* \(PENDING\)/)).toHaveCount(1);
+    await expect(page.getByRole("listitem").filter({ hasText: "Synced · Successfully submitted" })).toHaveCount(1);
+    const pendingAfterRefresh = page.getByRole("listitem").filter({ hasText: "Pending · Waiting for submission" });
+    await expect(pendingAfterRefresh).toHaveCount(1);
+    await expect(pendingAfterRefresh).toContainText("Evidence: ");
+    await expect(pendingAfterRefresh).toContainText("(pending)");
     await expect(page.getByRole("heading", { name: "Saved drafts (0)" })).toBeVisible();
     await page.evaluate(async () => {
       const database = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -171,10 +174,55 @@ test("offline submissions move drafts into the persistent queue with evidence", 
       database.close();
     });
     await page.getByRole("button", { name: "Synchronise reports" }).click();
-    await expect(page.getByText(/SYNCED.*Reference: MF-/)).toHaveCount(2);
+    await expect(page.getByRole("listitem").filter({ hasText: "Synced · Successfully submitted" })).toHaveCount(2);
     await expect(page.getByText(/Recently synced: MF-/)).toBeVisible();
     expect(apiStatuses).toContain("submitted");
     expect(apiStatuses).toContain("already-submitted");
+  } finally {
+    await context.close();
+  }
+});
+
+test("failed submissions explain the problem and can be manually retried on a narrow screen", async ({ browser }) => {
+  test.skip(!communityEmail || !communityPassword, "Set dedicated active community E2E credentials to test authenticated fault submissions.");
+
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: "block",
+  });
+  try {
+    const page = await context.newPage();
+    await signIn(page, communityEmail!, communityPassword!);
+    await page.goto("/faults/new");
+    await context.setOffline(true);
+    await page.getByLabel("Water point").selectOption({ index: 1 });
+    await page.getByLabel("Fault category").selectOption("OTHER");
+    await page.getByLabel("Describe the problem").fill("Mobile offline report that will need a manual retry.");
+    await page.getByRole("button", { name: "Submit fault report" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: "Pending · Waiting for submission" })).toHaveCount(1);
+
+    let shouldFail = true;
+    await context.route("**/api/fault-reports/sync", async (route) => {
+      if (route.request().method() === "POST" && shouldFail) {
+        shouldFail = false;
+        await route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          body: JSON.stringify({ status: "validation-error", message: "The report needs a valid water point." }),
+        });
+      } else {
+        await route.continue();
+      }
+    });
+    await context.setOffline(false);
+    const failedRow = page.getByRole("listitem").filter({ hasText: "Failed · Submission needs attention" });
+    await expect(failedRow).toContainText("The report needs a valid water point.");
+    await failedRow.getByRole("button", { name: "Retry submission" }).click();
+    const syncedRow = page.getByRole("listitem").filter({ hasText: "Synced · Successfully submitted" });
+    await expect(syncedRow).toContainText("Server reference: MF-");
+    await expect(page.getByText(/Last sync check:/)).toBeVisible();
   } finally {
     await context.close();
   }
@@ -211,7 +259,9 @@ test("authentication recovery keeps evidence and isolates queued reports by acco
       }
     });
     await context.setOffline(false);
-    await expect(page.getByText(/NEEDS_AUTH.*Evidence: recovery-note\.pdf \(PENDING\)/)).toBeVisible();
+    const needsAuthRow = page.getByRole("listitem").filter({ hasText: "Needs sign-in · Sign in to continue synchronisation" });
+    await expect(needsAuthRow).toContainText("Evidence: recovery-note.pdf (pending)");
+    await expect(needsAuthRow.getByRole("link", { name: "Sign in to resume" })).toBeVisible();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login/);
     await expect(page.getByLabel("Offline report synchronisation")).toHaveCount(0);
@@ -226,7 +276,9 @@ test("authentication recovery keeps evidence and isolates queued reports by acco
     await expect(page).toHaveURL(/\/login/);
     await signIn(page, communityEmail!, communityPassword!);
     await page.goto("/faults/new");
-    await expect(page.getByText(/SYNCED.*Reference: MF-.*Evidence: recovery-note\.pdf \(UPLOADED\)/)).toBeVisible();
+    const recoveredRow = page.getByRole("listitem").filter({ hasText: "Synced · Successfully submitted" });
+    await expect(recoveredRow).toContainText("Server reference: MF-");
+    await expect(recoveredRow).toContainText("Evidence: recovery-note.pdf (uploaded)");
     expect(requestCount).toBe(2);
   } finally {
     await context.close();

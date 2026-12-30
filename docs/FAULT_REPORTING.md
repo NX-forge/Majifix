@@ -144,6 +144,8 @@ Network errors, timeouts, server errors and rate limits remain pending with expo
 
 Drafts and queued reports are stored locally without application-level encryption, stay in that browser profile/device, and can be removed by browser storage cleanup. Shared-device users should clear local records after use. IndexedDB availability and quota depend on the browser.
 
+The form labels local drafts as saved on this device and keeps them separate from the submission queue. Queue rows show a plain-language state, the latest attempt or submission time, any server reference, and actionable failure or sign-in guidance. The authenticated app shell shows device connectivity and the last sync check and provides manual sync without requiring the report form to remain open. A network-available indicator does not claim that the backend is reachable; a report is marked submitted only after the server acknowledges it with a reference.
+
 ## Data and implementation boundaries
 
 - A report belongs to one registered water point and one reporter. The human-readable reference is unique; the report stores the selected category, description, impact estimates, interruption flags, current status, current priority, calculated score and factor snapshot.

@@ -19,6 +19,7 @@ import {
 } from "@/lib/offline-drafts";
 import { faultReportSchema } from "@/lib/validators";
 import { validateFaultEvidence } from "@/lib/fault-evidence";
+import Link from "next/link";
 
 const FIELD_NAMES = [
   "waterPointId",
@@ -39,6 +40,14 @@ function errorMessage(error: unknown): string {
 function formatSavedAt(value: number): string {
   return new Date(value).toLocaleString();
 }
+
+const submissionStatusLabels: Record<OfflineFaultSubmission["state"], string> = {
+  PENDING: "Pending · Waiting for submission",
+  SYNCING: "Syncing · Submitting report",
+  SYNCED: "Synced · Successfully submitted",
+  FAILED: "Failed · Submission needs attention",
+  NEEDS_AUTH: "Needs sign-in · Sign in to continue synchronisation",
+};
 
 export function OfflineFaultForm({ owner, action, children }: { owner: string; action: (data: FormData) => void | Promise<void>; children: ReactNode }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -302,10 +311,22 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
       <p className="muted" style={{ margin: 0 }}>Queued reports are sent automatically when the backend is reachable. You can review their server reference here after sync.</p>
       {submissions.length > 0 && <ul style={{ listStyle: "none", padding: 0, margin: "14px 0 0", display: "grid", gap: 8 }}>
         {submissions.map((submission) => <li key={submission.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", borderTop: "1px solid var(--line)", paddingTop: 10 }}>
-          <span><strong>{String(submission.fields.category || "New report").replaceAll("_", " ")}</strong><span className="muted"> · {submission.state}{submission.serverReference ? ` · Reference: ${submission.serverReference}` : ""} · Attempted {submission.attemptCount} time(s){submission.evidence ? ` · Evidence: ${submission.evidence.name} (${submission.evidenceState})` : ""}</span>{submission.lastError && <span className="muted"> · {submission.lastError}</span>}</span>
+          <span style={{ display: "grid", gap: 4 }}>
+            <strong>{String(submission.fields.category || "New report").replaceAll("_", " ")}</strong>
+            <span className="pill">{submissionStatusLabels[submission.state]}</span>
+            <span className="muted">
+              {submission.serverReference && <>Server reference: <strong>{submission.serverReference}</strong> · </>}
+              {submission.state === "SYNCED" ? `Submitted ${formatSavedAt(submission.updatedAt)}` : submission.lastAttemptAt ? `Last sync attempt ${formatSavedAt(submission.lastAttemptAt)}` : "No server attempt yet"}
+              {submission.evidence ? ` · Evidence: ${submission.evidence.name} (${submission.evidenceState.toLowerCase()})` : ""}
+            </span>
+            {submission.lastError && <span className="muted">{submission.lastError}</span>}
+            {submission.state === "NEEDS_AUTH" && <span className="muted">This report stays on this device. Sign in to the account that created it; syncing will resume after sign-in.</span>}
+          </span>
           <span style={{ display: "flex", gap: 8 }}>
-            {submission.state === "FAILED" || submission.state === "NEEDS_AUTH"
-              ? <button type="button" className="btn btn-secondary" onClick={() => void requestManualRetry(submission.id)}>Return to pending</button>
+            {submission.state === "FAILED"
+              ? <button type="button" className="btn btn-secondary" onClick={() => void requestManualRetry(submission.id)}>Retry submission</button>
+              : submission.state === "NEEDS_AUTH"
+                ? <Link className="btn btn-secondary" href="/login">Sign in to resume</Link>
               : null}
             {submission.state !== "SYNCING" && <button type="button" className="btn btn-secondary" onClick={() => void deleteQueuedSubmission(submission.id)}>Delete local copy</button>}
           </span>
@@ -335,7 +356,7 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
     </section>
 
     <div className="notice" role="status" aria-live="polite">
-      {online ? "Online. Changes to the open draft are saved on this device." : "Offline. Changes to the open draft are saved on this device."}
+      {online ? "Network available. Drafts save on this device; server submission is shown only after confirmation." : "Offline. Drafts save on this device and submitted reports wait in the queue."}
       {saving && <span> Saving…</span>}
       {message && <span> {message}</span>}
       {selectedId && <button type="button" className="btn btn-secondary" style={{ marginInlineStart: 10 }} onClick={() => void deleteDraft(selectedId)}>Delete open draft</button>}
