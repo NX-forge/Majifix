@@ -7,11 +7,17 @@ import {
   listOfflineFaultDrafts,
   OfflineDraftStorageError,
   removeOfflineFaultDraft,
+  listOfflineFaultSubmissions,
+  queueOfflineFaultSubmission,
+  retryOfflineFaultSubmission,
   saveOfflineFaultDraft,
   type OfflineFaultDraft,
   type OfflineFaultEvidence,
   type OfflineFaultFields,
+  type OfflineFaultSubmission,
 } from "@/lib/offline-drafts";
+import { faultReportSchema } from "@/lib/validators";
+import { validateFaultEvidence } from "@/lib/fault-evidence";
 
 const FIELD_NAMES = [
   "waterPointId",
@@ -42,6 +48,7 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
   const [online, setOnline] = useState(true);
   const [message, setMessage] = useState("");
   const [drafts, setDrafts] = useState<OfflineFaultDraft[]>([]);
+  const [submissions, setSubmissions] = useState<OfflineFaultSubmission[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -49,6 +56,12 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
     const saved = await listOfflineFaultDrafts(owner);
     setDrafts(saved);
     return saved;
+  }
+
+  async function refreshSubmissions() {
+    const queued = await listOfflineFaultSubmissions(owner);
+    setSubmissions(queued);
+    return queued;
   }
 
   function applyDraft(draft: OfflineFaultDraft) {
@@ -202,6 +215,11 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
     }).catch((error: unknown) => {
       if (active) setMessage(errorMessage(error));
     });
+    void listOfflineFaultSubmissions(owner).then((queued) => {
+      if (active) setSubmissions(queued);
+    }).catch((error: unknown) => {
+      if (active) setMessage(errorMessage(error));
+    });
     return () => {
       active = false;
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
@@ -215,15 +233,65 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
       event.preventDefault();
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
       try {
+        const fields = readFields();
+        const normalized = {
+          ...fields,
+          alternativeWaterAvailable: fields.alternativeWaterAvailable === true || fields.alternativeWaterAvailable === "true",
+        };
+        const validation = faultReportSchema.safeParse(normalized);
+        if (!validation.success) {
+          setMessage(validation.error.issues.map((issue) => issue.message).join(" "));
+          return;
+        }
+        const file = new FormData(formRef.current ?? undefined).get("evidence");
+        try {
+          await validateFaultEvidence(file);
+        } catch (error) {
+          const code = error instanceof Error ? error.message : "";
+          setMessage(code === "EVIDENCE_TOO_LARGE" ? "The evidence file must be 4 MB or smaller." : code === "EVIDENCE_EMPTY" ? "The selected evidence file is empty. Remove it or choose another file." : "Evidence must be a genuine JPEG, PNG, WebP or PDF file.");
+          return;
+        }
         await saveDraft();
-        setMessage("Draft saved on this device. Reconnect and submit it when you are ready.");
-      } catch {
-        // saveDraft provides a specific storage error in the status message.
+        const draftId = activeDraftId.current;
+        if (!draftId) throw new Error("Could not identify the saved report. Please try again.");
+        const queued = await queueOfflineFaultSubmission({ draftId, owner, fields, evidence: readEvidence() ?? undefined });
+        if (!queued) throw new Error("This draft is no longer available. Open it again and retry.");
+        activeDraftId.current = null;
+        setSelectedId(null);
+        dirty.current = false;
+        formRef.current?.reset();
+        await Promise.all([refreshDrafts(), refreshSubmissions()]);
+        setMessage("Report queued on this device. It will remain pending until it can be sent.");
+      } catch (error) {
+        setMessage(errorMessage(error));
       }
     }
   }
 
+  async function requestManualRetry(id: string) {
+    try {
+      await retryOfflineFaultSubmission(id, owner);
+      await refreshSubmissions();
+      setMessage("Report returned to the pending queue. Reconnect before sending it.");
+    } catch (error) {
+      setMessage(errorMessage(error));
+    }
+  }
+
+
   return <>
+    <section className="card" aria-label="Pending fault reports" style={{ marginBottom: 18 }}>
+      <h2 style={{ margin: "0 0 4px" }}>Submission queue ({submissions.length})</h2>
+      <p className="muted" style={{ margin: 0 }}>Queued reports and their evidence stay on this device. Sending and background synchronisation are not active yet.</p>
+      {submissions.length > 0 && <ul style={{ listStyle: "none", padding: 0, margin: "14px 0 0", display: "grid", gap: 8 }}>
+        {submissions.map((submission) => <li key={submission.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", borderTop: "1px solid var(--line)", paddingTop: 10 }}>
+          <span><strong>{String(submission.fields.category || "New report").replaceAll("_", " ")}</strong><span className="muted"> · {submission.state} · Attempted {submission.attemptCount} time(s){submission.evidence ? ` · Evidence: ${submission.evidence.name}` : ""}</span>{submission.lastError && <span className="muted"> · {submission.lastError}</span>}</span>
+          {submission.state === "FAILED" || submission.state === "NEEDS_AUTH"
+            ? <button type="button" className="btn btn-secondary" onClick={() => void requestManualRetry(submission.id)}>Return to pending</button>
+            : null}
+        </li>)}
+      </ul>}
+    </section>
     <section className="card" aria-label="Saved fault report drafts" style={{ marginBottom: 18 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         <div>

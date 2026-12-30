@@ -5,6 +5,13 @@ import {
   listOfflineFaultDrafts,
   normalizeOfflineDraftStorageError,
   OfflineDraftStorageError,
+  claimOfflineFaultSubmission,
+  getOfflineFaultSubmission,
+  listOfflineFaultSubmissions,
+  queueOfflineFaultSubmission,
+  releaseOfflineFaultSubmission,
+  retryOfflineFaultSubmission,
+  removeOfflineFaultSubmission,
   removeOfflineFaultDraft,
   saveOfflineFaultDraft,
 } from "@/lib/offline-drafts";
@@ -27,6 +34,13 @@ describe("offline fault draft storage errors", () => {
       () => listOfflineFaultDrafts("account-1"),
       () => saveOfflineFaultDraft({ id: "draft-1", owner: "account-1", fields: {} }),
       () => removeOfflineFaultDraft("draft-1", "account-1"),
+      () => queueOfflineFaultSubmission({ draftId: "draft-1", owner: "account-1", fields: {} }),
+      () => getOfflineFaultSubmission("report-1", "account-1"),
+      () => listOfflineFaultSubmissions("account-1"),
+      () => claimOfflineFaultSubmission("report-1", "account-1"),
+      () => releaseOfflineFaultSubmission({ id: "report-1", owner: "account-1", leaseId: "lease", state: "FAILED" }),
+      () => retryOfflineFaultSubmission("report-1", "account-1"),
+      () => removeOfflineFaultSubmission("report-1", "account-1"),
     ];
 
     for (const operation of operations) {
