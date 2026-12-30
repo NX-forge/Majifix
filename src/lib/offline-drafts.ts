@@ -24,6 +24,9 @@ export type OfflineFaultSubmission = Omit<OfflineFaultDraft, "state"> & {
   attemptCount: number;
   lastAttemptAt: number | null;
   lastError?: string;
+  nextAttemptAt?: number;
+  serverReference?: string;
+  serverReportId?: string;
   leaseId?: string;
   leaseExpiresAt?: number;
 };
@@ -312,7 +315,7 @@ export async function listOfflineFaultSubmissions(owner: string): Promise<Offlin
       const now = Date.now();
       const records = request.result as OfflineFaultSubmission[];
       const recovered = records.map((record) => record.state === "SYNCING" && (record.leaseExpiresAt ?? 0) <= now
-        ? { ...record, state: "PENDING" as const, leaseId: undefined, leaseExpiresAt: undefined, lastError: "Previous processing was interrupted; ready to retry." }
+        ? { ...record, state: "PENDING" as const, leaseId: undefined, leaseExpiresAt: undefined, lastError: "Previous processing was interrupted; ready to retry.", nextAttemptAt: now }
         : record);
       for (const record of recovered) if (record.state === "PENDING" && records.find((item) => item.id === record.id)?.state === "SYNCING") stores[SUBMISSION_STORE].put(record);
       resolve(recovered.sort((a, b) => b.updatedAt - a.updatedAt));
@@ -327,7 +330,7 @@ export async function claimOfflineFaultSubmission(id: string, owner: string): Pr
     const request = store.get(id);
     request.onsuccess = () => {
       const record = request.result as OfflineFaultSubmission | undefined;
-      if (!record || record.owner !== owner || record.state !== "PENDING") return resolve(null);
+      if (!record || record.owner !== owner || record.state !== "PENDING" || (record.nextAttemptAt ?? 0) > Date.now()) return resolve(null);
       const now = Date.now();
       const claimed: OfflineFaultSubmission = { ...record, state: "SYNCING", attemptCount: record.attemptCount + 1, lastAttemptAt: now, updatedAt: now, leaseId: crypto.randomUUID(), leaseExpiresAt: now + PROCESSING_LEASE_MS };
       const put = store.put(claimed);
@@ -338,14 +341,40 @@ export async function claimOfflineFaultSubmission(id: string, owner: string): Pr
   }, [SUBMISSION_STORE]);
 }
 
-export async function releaseOfflineFaultSubmission(input: { id: string; owner: string; leaseId: string; state: "PENDING" | "FAILED" | "NEEDS_AUTH"; error?: string }): Promise<boolean> {
+export async function completeOfflineFaultSubmission(input: { id: string; owner: string; leaseId: string; reportId: string; reference: string }): Promise<boolean> {
   return runTransaction<boolean>("readwrite", (stores, _transaction, resolve, reject) => {
     const store = stores[SUBMISSION_STORE];
     const request = store.get(input.id);
     request.onsuccess = () => {
       const record = request.result as OfflineFaultSubmission | undefined;
       if (!record || record.owner !== input.owner || record.state !== "SYNCING" || record.leaseId !== input.leaseId) return resolve(false);
-      const updated = { ...record, state: input.state, updatedAt: Date.now(), leaseId: undefined, leaseExpiresAt: undefined, ...(input.error ? { lastError: input.error } : {}) };
+      const updated: OfflineFaultSubmission = {
+        ...record,
+        state: "SYNCED",
+        serverReportId: input.reportId,
+        serverReference: input.reference,
+        updatedAt: Date.now(),
+        leaseId: undefined,
+        leaseExpiresAt: undefined,
+        nextAttemptAt: undefined,
+        lastError: undefined,
+      };
+      const put = store.put(updated);
+      put.onsuccess = () => resolve(true);
+      put.onerror = () => reject(put.error);
+    };
+    request.onerror = () => reject(request.error);
+  }, [SUBMISSION_STORE]);
+}
+
+export async function releaseOfflineFaultSubmission(input: { id: string; owner: string; leaseId: string; state: "PENDING" | "FAILED" | "NEEDS_AUTH"; error?: string; nextAttemptAt?: number }): Promise<boolean> {
+  return runTransaction<boolean>("readwrite", (stores, _transaction, resolve, reject) => {
+    const store = stores[SUBMISSION_STORE];
+    const request = store.get(input.id);
+    request.onsuccess = () => {
+      const record = request.result as OfflineFaultSubmission | undefined;
+      if (!record || record.owner !== input.owner || record.state !== "SYNCING" || record.leaseId !== input.leaseId) return resolve(false);
+      const updated = { ...record, state: input.state, updatedAt: Date.now(), leaseId: undefined, leaseExpiresAt: undefined, nextAttemptAt: input.nextAttemptAt, ...(input.error ? { lastError: input.error } : {}) };
       const put = store.put(updated);
       put.onsuccess = () => resolve(true);
       put.onerror = () => reject(put.error);
@@ -361,7 +390,7 @@ export async function retryOfflineFaultSubmission(id: string, owner: string): Pr
     request.onsuccess = () => {
       const record = request.result as OfflineFaultSubmission | undefined;
       if (!record || record.owner !== owner || (record.state !== "FAILED" && record.state !== "NEEDS_AUTH")) return resolve(false);
-      const put = store.put({ ...record, state: "PENDING", updatedAt: Date.now(), lastError: undefined });
+      const put = store.put({ ...record, state: "PENDING", updatedAt: Date.now(), nextAttemptAt: Date.now(), lastError: undefined });
       put.onsuccess = () => resolve(true);
       put.onerror = () => reject(put.error);
     };

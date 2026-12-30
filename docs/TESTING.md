@@ -130,3 +130,10 @@ The Playwright security suite also checks the public mobile navigation menu, nar
 - The same integration suite sends concurrent requests with one client submission UUID and verifies they resolve to one report and one rate-limit charge.
 - The database unique constraint on `FaultReport.clientSubmissionId` is the final concurrency guard. These PostgreSQL tests require the disposable `TEST_DATABASE_URL` database and the committed migrations to be applied.
 - Requests with distinct submission UUIDs continue to use the existing 30-minute duplicate safeguard.
+
+## Offline fault synchronisation checks
+
+- `src/__tests__/fault-report-sync.test.ts` verifies retry targets, jitter bounds, `Retry-After` parsing and response classification.
+- `e2e/offline-drafts.spec.ts` queues multiple reports with evidence, refreshes the browser, simulates an expired processing lease, loses an HTTP response after the server has committed, and verifies idempotent retry references and independent completion. It needs an active community E2E account and the configured database.
+- The foreground engine runs from the authenticated app shell and retries due records on startup, connectivity recovery, focus, visibility and manual request. `public/service-worker.js` processes owner-tagged Background Sync events where supported. Browser Background Sync coverage is not guaranteed by the default Playwright configuration; the E2E scenario blocks service workers to verify the reliable foreground fallback.
+- `SYNCED` is only written after the API returns `submitted` or `already-submitted` with the server report ID and reference.

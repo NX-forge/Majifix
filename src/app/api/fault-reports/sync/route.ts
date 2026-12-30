@@ -46,6 +46,11 @@ export async function POST(request: Request) {
     return json({ status: "invalid-request", message: "Send a valid multipart fault report." }, 400);
   }
 
+  const expectedReporterId = formData.get("expectedReporterId");
+  if (typeof expectedReporterId !== "string" || expectedReporterId !== actor.id) {
+    return json({ status: "account-mismatch", message: "Sign in to the account that saved this report before synchronising it." }, 409);
+  }
+
   const clientSubmissionId = formData.get("clientSubmissionId");
   if (typeof clientSubmissionId !== "string") {
     return json({ status: "invalid-submission-id", message: "A client submission UUID is required." }, 400);

@@ -204,9 +204,11 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
+    const updateSubmissions = () => { void listOfflineFaultSubmissions(owner).then(setSubmissions).catch((error: unknown) => setMessage(errorMessage(error))); };
     updateOnline();
     window.addEventListener("online", updateOnline);
     window.addEventListener("offline", updateOnline);
+    window.addEventListener("fault-reports-synced", updateSubmissions);
     let active = true;
     void listOfflineFaultDrafts(owner).then((saved) => {
       if (!active) return;
@@ -225,6 +227,7 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
       window.removeEventListener("online", updateOnline);
       window.removeEventListener("offline", updateOnline);
+      window.removeEventListener("fault-reports-synced", updateSubmissions);
     };
   }, [owner]);
 
@@ -261,6 +264,7 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
         dirty.current = false;
         formRef.current?.reset();
         await Promise.all([refreshDrafts(), refreshSubmissions()]);
+        window.dispatchEvent(new Event("fault-reports-queued"));
         setMessage("Report queued on this device. It will remain pending until it can be sent.");
       } catch (error) {
         setMessage(errorMessage(error));
@@ -272,7 +276,8 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
     try {
       await retryOfflineFaultSubmission(id, owner);
       await refreshSubmissions();
-      setMessage("Report returned to the pending queue. Reconnect before sending it.");
+      window.dispatchEvent(new Event("fault-reports-queued"));
+      setMessage("Report returned to the pending queue. It will retry when the backend is reachable.");
     } catch (error) {
       setMessage(errorMessage(error));
     }
@@ -282,10 +287,10 @@ export function OfflineFaultForm({ owner, action, children }: { owner: string; a
   return <>
     <section className="card" aria-label="Pending fault reports" style={{ marginBottom: 18 }}>
       <h2 style={{ margin: "0 0 4px" }}>Submission queue ({submissions.length})</h2>
-      <p className="muted" style={{ margin: 0 }}>Queued reports and their evidence stay on this device. Sending and background synchronisation are not active yet.</p>
+      <p className="muted" style={{ margin: 0 }}>Queued reports are sent automatically when the backend is reachable. You can review their server reference here after sync.</p>
       {submissions.length > 0 && <ul style={{ listStyle: "none", padding: 0, margin: "14px 0 0", display: "grid", gap: 8 }}>
         {submissions.map((submission) => <li key={submission.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", borderTop: "1px solid var(--line)", paddingTop: 10 }}>
-          <span><strong>{String(submission.fields.category || "New report").replaceAll("_", " ")}</strong><span className="muted"> · {submission.state} · Attempted {submission.attemptCount} time(s){submission.evidence ? ` · Evidence: ${submission.evidence.name}` : ""}</span>{submission.lastError && <span className="muted"> · {submission.lastError}</span>}</span>
+          <span><strong>{String(submission.fields.category || "New report").replaceAll("_", " ")}</strong><span className="muted"> · {submission.state}{submission.serverReference ? ` · Reference: ${submission.serverReference}` : ""} · Attempted {submission.attemptCount} time(s){submission.evidence ? ` · Evidence: ${submission.evidence.name}` : ""}</span>{submission.lastError && <span className="muted"> · {submission.lastError}</span>}</span>
           {submission.state === "FAILED" || submission.state === "NEEDS_AUTH"
             ? <button type="button" className="btn btn-secondary" onClick={() => void requestManualRetry(submission.id)}>Return to pending</button>
             : null}

@@ -6,7 +6,7 @@ const communityPassword = process.env.E2E_COMMUNITY_PASSWORD;
 test("multiple offline fault drafts and their evidence survive reopening the tab", async ({ browser }) => {
   test.skip(!communityEmail || !communityPassword, "Set dedicated active community E2E credentials to test authenticated fault drafts.");
 
-  const context = await browser.newContext();
+  const context = await browser.newContext({ serviceWorkers: "block" });
   try {
     const page = await context.newPage();
     await page.goto("/login");
@@ -63,9 +63,9 @@ test("multiple offline fault drafts and their evidence survive reopening the tab
 test("offline submissions move drafts into the persistent queue with evidence", async ({ browser }) => {
   test.skip(!communityEmail || !communityPassword, "Set dedicated active community E2E credentials to test authenticated fault submissions.");
 
-  const context = await browser.newContext();
+  const context = await browser.newContext({ serviceWorkers: "block" });
   try {
-    const page = await context.newPage();
+    let page = await context.newPage();
     await page.goto("/login");
     await page.getByLabel("Email address").fill(communityEmail!);
     await page.getByLabel("Password", { exact: true }).fill(communityPassword!);
@@ -115,12 +115,49 @@ test("offline submissions move drafts into the persistent queue with evidence", 
       database.close();
     });
 
-    await page.reload();
+    const apiStatuses: string[] = [];
+    let dropFirstResponse = true;
+    await context.route("**/api/fault-reports/sync", async (route) => {
+      const upstream = await route.fetch();
+      const body = await upstream.json();
+      apiStatuses.push(body.status);
+      if (dropFirstResponse) {
+        dropFirstResponse = false;
+        await route.abort("connectionreset");
+      } else {
+        await route.fulfill({ response: upstream });
+      }
+    });
+
+    await page.close();
+    await context.setOffline(false);
+    page = await context.newPage();
+    await page.goto("/faults/new");
     await expect(page.getByRole("heading", { name: "Submission queue (2)" })).toBeVisible();
-    await expect(page.getByText(/PUMP FAILURE.*PENDING.*Evidence: pump-queued\.pdf/)).toBeVisible();
-    await expect(page.getByText(/PIPE LEAKAGE.*PENDING.*Evidence: pipe-queued\.pdf/)).toBeVisible();
-    await expect(page.getByText(/Previous processing was interrupted/)).toBeVisible();
+    await expect(page.getByText(/SYNCED.*Reference: MF-/)).toHaveCount(1);
+    await expect(page.getByText(/PENDING.*Attempted/)).toHaveCount(1);
     await expect(page.getByRole("heading", { name: "Saved drafts (0)" })).toBeVisible();
+    await page.evaluate(async () => {
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open("majifix-offline-drafts", 3);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const transaction = database.transaction("fault-submissions", "readwrite");
+        const store = transaction.objectStore("fault-submissions");
+        const request = store.getAll();
+        request.onsuccess = () => request.result.filter((record) => record.state === "PENDING").forEach((record) => store.put({ ...record, nextAttemptAt: 0 }));
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+      database.close();
+    });
+    await page.getByRole("button", { name: "Synchronise reports" }).click();
+    await expect(page.getByText(/SYNCED.*Reference: MF-/)).toHaveCount(2);
+    await expect(page.getByText(/Recently synced: MF-/)).toBeVisible();
+    expect(apiStatuses).toContain("submitted");
+    expect(apiStatuses).toContain("already-submitted");
   } finally {
     await context.close();
   }
