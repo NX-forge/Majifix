@@ -12,7 +12,7 @@
 
 - `WaterPoint`: unique code, name, type, county, sub-county, community, optional latitude/longitude, estimated people served, school/health-facility dependencies, alternative-water availability, notes, assigned operator and current operating status.
 - `WaterPointStatusChange`: append-only status history with previous/new status, reason, actor and timestamp.
-- `FaultReport`: report reference, water point, reporter, fault category, description, impact inputs, computed priority, immutable priority score/factor snapshot, status and optional override/rejection reason.
+- `FaultReport`: report reference, water point, reporter, optional unique `clientSubmissionId` used to reconcile sync retries, fault category, description, impact inputs, computed priority, immutable priority score/factor snapshot, status and optional override/rejection reason.
 - `FaultEvidence`: private, bounded-size evidence file metadata and bytes, linked to one fault report and uploader. Evidence downloads are authorised through the parent fault access policy.
 - `FaultSubmissionWindow`: per-user fixed-window submission counter used to enforce the fault-report rate limit atomically.
 
@@ -33,6 +33,7 @@
 
 - Water-point codes are unique.
 - Fault references are unique.
+- Non-null fault-report client submission IDs are unique; replaying a key resolves to the same reporter's original report.
 - Evidence belongs to one fault report and is removed if that report is deleted. Evidence is not publicly addressable.
 - A fault can have at most one current repair job.
 - A repair job references one fault report.

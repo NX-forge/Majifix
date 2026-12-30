@@ -236,6 +236,7 @@ model FaultReport {
   waterPoint         WaterPoint     @relation(fields: [waterPointId], references: [id], onDelete: Restrict)
   reporterId         String
   reporter           User           @relation("FaultReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  clientSubmissionId String?        @unique
   category           FaultCategory
   description        String
   peopleAffected     Int            @default(0)

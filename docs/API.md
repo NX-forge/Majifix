@@ -79,6 +79,7 @@ Status changes are written to `WaterPointStatusChange` and `AuditLog` in one dat
 | `GET /faults` | Active authenticated users | Search, filter and paginate reports within the caller's role scope |
 | `GET /faults/new` | Admin, operator, community | Show the fault-report form and water points the caller may report against |
 | `createFaultReportAction` | Admin, operator, community | Validate, deduplicate, prioritise and create the report, optional evidence and audit records in one transaction |
+| `POST /api/fault-reports/sync` | Active admin, operator, community | Accept a multipart report with a required client UUID, create it transactionally, or return the original report on retry |
 | `GET /faults/:id` | Report owner, assigned operator, assigned technician, admin | Show report details, score factors, evidence metadata and timeline |
 | `GET /api/fault-evidence/:id` | Users allowed to view the related fault | Download private evidence with attachment disposition and no-store caching |
 | `assessFaultAction` | Admin or assigned operator | Start assessment, approve or reject with notes |
@@ -87,6 +88,8 @@ Status changes are written to `WaterPointStatusChange` and `AuditLog` in one dat
 Evidence uploads accept one JPEG, PNG, WebP or PDF file up to 4 MB. Server-side signature validation is used; the browser-provided MIME type is not trusted.
 
 Fault report submissions are limited to 10 per user per fixed 60-minute window. A likely duplicate active report by the same user, for the same water point and category within 30 minutes, redirects to the existing report.
+
+`POST /api/fault-reports/sync` requires the same-origin `Origin` header, an active authenticated account, and multipart fields matching the fault-report form plus `clientSubmissionId` (UUID). It returns JSON: `201 { status: "submitted", reportId, reference }` for a new report; `200 { status: "already-submitted", reportId, reference }` when that reporter already used the key; `409 { status: "duplicate", reportId, reference }` for the separate 30-minute business duplicate safeguard; `429` for the existing per-user limit; and structured `4xx` results for authorization, validation and evidence failures. A caller must reuse the same key for every retry. The key is unique in PostgreSQL; successful retries do not create a second report, repeat report side effects or consume another rate-limit slot.
 
 
 ## Repair management server actions

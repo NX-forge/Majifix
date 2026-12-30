@@ -122,3 +122,11 @@ The Playwright security suite also checks the public mobile navigation menu, nar
 - `src/__tests__/offline-drafts.test.ts` verifies unavailable IndexedDB and quota exhaustion produce actionable storage errors.
 - `e2e/offline-drafts.spec.ts` verifies multiple independent drafts, Blob evidence restoration, explicit deletion and persistence after closing and reopening a tab. It requires dedicated active community credentials in `.env.test`.
 - Existing drafts are upgraded in place when the IndexedDB version changes. A dedicated legacy-schema migration test is still outstanding.
+
+## Phase 3 fault submission idempotency checks
+
+- `src/__tests__/fault-report-idempotency.test.ts` verifies existing-key replay returns the original reference, invalid keys are rejected, and a unique-constraint race is reconciled to the original report.
+- `src/integration-tests/database.integration.test.ts` verifies a sequential retry after a simulated lost response returns the original report and does not increment the submission counter or duplicate the audit record.
+- The same integration suite sends concurrent requests with one client submission UUID and verifies they resolve to one report and one rate-limit charge.
+- The database unique constraint on `FaultReport.clientSubmissionId` is the final concurrency guard. These PostgreSQL tests require the disposable `TEST_DATABASE_URL` database and the committed migrations to be applied.
+- Requests with distinct submission UUIDs continue to use the existing 30-minute duplicate safeguard.

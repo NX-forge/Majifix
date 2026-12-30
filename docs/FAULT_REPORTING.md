@@ -39,6 +39,8 @@ The database-backed file approach is suitable for the bounded MVP upload size. B
 - Duplicate detection is a usability safeguard, not a guarantee against concurrent duplicate submissions. Operators should still review similar reports before combining or rejecting them.
 - A resolved, rejected or cancelled report does not block a later report for a new incident.
 
+The authenticated `POST /api/fault-reports/sync` endpoint also accepts a client-generated UUID in `clientSubmissionId`. PostgreSQL enforces uniqueness on that value. Repeating a submission with the same key returns the original report ID and reference before duplicate detection or rate-limit accounting. The unique constraint and transactional recovery path protect concurrent retries. Requests with different keys still pass through the existing 30-minute likely-duplicate check.
+
 ## Priority calculation
 
 The priority score is the sum of the following factors.
@@ -142,7 +144,7 @@ Draft edits are written to IndexedDB, so they survive page refresh and tab closu
 
 - A report belongs to one registered water point and one reporter. The human-readable reference is unique; the report stores the selected category, description, impact estimates, interruption flags, current status, current priority, calculated score and factor snapshot.
 - Evidence is a separate private database record linked to the report and uploader. The application accepts one file per submission, with a 4 MB limit, and detects JPEG, PNG, WebP or PDF from file signatures rather than trusting the browser MIME type. Downloads are authorized against the parent fault and delivered as attachments with `nosniff` and private no-store caching.
-- Duplicate matching uses reporter, water point, category, active status and a 30-minute lookback. It is a usability check and does not make concurrent submissions globally idempotent.
+- Duplicate matching uses reporter, water point, category, active status and a 30-minute lookback. It remains a business-level safeguard for distinct submissions. Sync requests use a separate unique client submission ID to make retries idempotent.
 - The submission throttle is 10 reports per reporter per fixed 60-minute window. It is enforced in PostgreSQL with conditional updates so concurrent submissions cannot exceed the limit.
 - Priority is calculated from the water point's registered school/health-facility data plus the submitted impact values. The stored factor snapshot preserves the basis used at submission even if registry details later change. Authorized priority overrides require a reason and preserve the original calculated score.
 - The public water-point registry does not expose other community reporters' identities or private fault histories. Server-side queries and mutations enforce the access policy; UI visibility alone is not relied on.
@@ -151,7 +153,7 @@ Draft edits are written to IndexedDB, so they survive page refresh and tab closu
 
 Automated tests cover report policy, report validation/priority policies, evidence file validation, access boundaries, rate limiting, notifications and related repair workflow rules. The exact tests run in the current checkout are listed in [Testing Strategy](TESTING.md). Database-backed integration and browser end-to-end coverage require the dedicated disposable test database and test accounts described there.
 
-Offline support currently covers multiple local drafts only. It requires the report form to have been loaded while online, because the authenticated page and its current water-point choices come from the server. There is no cached offline report list, offline account access, automatic/background queue processing, cross-device sync, or guarantee that browser storage persists. Existing duplicate detection is not a full idempotency key, so users should check the report list if a connection drops during an online submission and its result is uncertain.
+Offline support currently covers multiple local drafts only. It requires the report form to have been loaded while online, because the authenticated page and its current water-point choices come from the server. The sync endpoint is available for a later queue-processing phase, but the form does not automatically send or retry drafts yet. There is no cached offline report list, offline account access, background queue processing, cross-device sync, or guarantee that browser storage persists.
 # Offline report drafts
 
 The new fault form keeps an in-progress report on the current device using IndexedDB. When the browser is offline, form edits and an optional supported evidence file are saved locally; submitting while offline saves the latest values and explains that the user must reconnect before the existing authenticated server action can submit the report. The saved draft is restored for the same signed-in account when the form is reopened, and can be explicitly cleared.
