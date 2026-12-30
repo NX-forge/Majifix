@@ -135,8 +135,10 @@ The Playwright security suite also checks the public mobile navigation menu, nar
 
 - `src/__tests__/fault-report-sync.test.ts` verifies retry targets, jitter bounds, `Retry-After` parsing and response classification.
 - `e2e/offline-drafts.spec.ts` queues multiple reports with evidence, refreshes the browser, simulates an expired processing lease, loses an HTTP response after the server has committed, and verifies idempotent retry references and independent completion. It needs an active community E2E account and the configured database.
+- The same browser suite includes mobile-width failed-submission/manual-retry and authentication recovery/account-isolation scenarios. The authentication recovery scenario also requires a second active community account. `test.skip` means these scenarios were not executed; inspect the Playwright summary for actual results.
 - The foreground engine runs from the authenticated app shell and retries due records on startup, connectivity recovery, focus, visibility and manual request. `public/service-worker.js` processes owner-tagged Background Sync events where supported. Browser Background Sync coverage is not guaranteed by the default Playwright configuration; the E2E scenario blocks service workers to verify the reliable foreground fallback.
 - `SYNCED` is only written after the API returns `submitted` or `already-submitted` with the server report ID and reference.
+- Retry unit tests cover the configured delays, jitter bounds, `Retry-After` parsing and classification for success, auth, 429, server and permanent responses. They do not exercise persisted queue transitions for 429/500 responses or `Retry-After` end to end.
 
 ## Offline evidence and authentication recovery checks
 
@@ -144,3 +146,5 @@ The Playwright security suite also checks the public mobile navigation menu, nar
 - `e2e/offline-drafts.spec.ts` includes an account-mismatch rejection and an auth-recovery scenario that preserves evidence across sign-out, hides the first account's queue while another account is signed in, and resumes only after the originating account returns. The account-switch scenario requires `E2E_SECOND_COMMUNITY_EMAIL` and `E2E_SECOND_COMMUNITY_PASSWORD` in addition to the first community test account.
 - A dropped response after successful API commit is retried with the same idempotency key; the API returns the original report and attachment remains represented as `UPLOADED` only after acknowledgement.
 - Sign-out intentionally does not clear IndexedDB. Browser profile access is not encryption: use separate profiles on shared devices and remove local report/evidence copies explicitly.
+
+The offline Playwright suite requires the web app, migrated disposable database and active community accounts; account-switch coverage needs a second account. Closing and reopening a tab models ordinary browser restart recovery, not an operating-system crash or browser process kill. Evidence uses one multipart request with report creation, so there is no independently resumable server-side chunk upload. Direct browser tests for concurrent tabs, real storage quota exhaustion and interrupted multipart transport remain outstanding. The storage unit test checks quota error classification, while the UI reports an actionable message when IndexedDB rejects a write.

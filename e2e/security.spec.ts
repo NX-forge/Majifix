@@ -45,7 +45,7 @@ test("community users cannot access team administration", async ({ page }) => {
 test("public landing page exposes a working mobile navigation menu", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /when water points break/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /when a water point fails/i })).toBeVisible();
   const openMenu = page.getByRole("button", { name: "Open navigation menu" });
   await expect(openMenu).toBeVisible();
   await openMenu.click();
