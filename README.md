@@ -1,304 +1,117 @@
 # MajiFix
 
-MajiFix is a mobile-first repair coordination platform for rural water points. It connects community members, water operators and technicians through a trackable workflow: fault reporting, triage, assessment, assignment, repair updates and community-confirmed restoration.
+MajiFix helps communities and water-service teams report water-point faults, coordinate repairs and confirm when service has returned. Reports, assessments, assignments, repair updates and restoration confirmations share one auditable workflow.
 
-> Demo records are simulated. The included 24 water points and sample fault scenario are synthetic. They are not evidence of real assets, breakdowns, field visits, pilots or partner commitments.
+> **Demo data is synthetic.** Seeded water points, accounts and fault reports are clearly marked examples. They do not represent real assets, field work, pilots or partner commitments.
 
-## Product scope
+## What the application includes
 
-### Included in this repository
+- Account registration, email verification, password recovery and session management.
+- Role-based access for administrators, operators, technicians and community reporters.
+- A searchable water-point registry, map and status history.
+- Fault reports with private evidence, duplicate safeguards and per-user submission limits.
+- Transparent priority scoring, assessment, approval or rejection, technician assignment and repair tracking.
+- Separate community restoration confirmation, audit history, notifications and operational analytics.
+- Offline fault-report drafts and a persistent submission queue.
 
-- Email/password authentication using Better Auth.
-- Email verification and password reset/recovery.
-- Account lifecycle: `PENDING`, `ACTIVE`, `SUSPENDED`.
-- Roles: `ADMIN`, `OPERATOR`, `TECHNICIAN`, `COMMUNITY`.
-- Admin-controlled account activation, role assignment and suspension.
-- Session expiry, device-session review, session revocation and password change.
-- Database-backed authentication rate limiting.
-- Water-point registry with create, edit, operator assignment, search, filters, pagination and status history.
-- County-filtered water-point map and list views with source data and unverified status displayed separately.
-- Fault reporting with validated inputs, optional private evidence uploads and duplicate safeguards.
-- Transparent Critical, High and Normal triage with visible scoring factors and reasoned operator overrides.
-- Transparent rule-based priority scoring.
-- Assessment and approval/rejection.
-- Technician assignment and repair updates.
-- Separate restoration confirmation.
-- Dashboard, report lists, fault timeline, operational analytics and audit records.
-- In-app notifications, unread tracking, per-user channel and event preferences, and queued transactional email delivery.
-- Global browser security headers, production HSTS, and database-backed limits on authenticated write actions.
-- Privacy notice and configurable dry-run-first data-retention maintenance.
-- Unit, PostgreSQL integration and Playwright browser test suites, plus production dependency auditing.
-- Admin-only team role management and technician profiles.
-- Documented operator priority overrides with mandatory reasons.
-- PostgreSQL data model and seed script.
-- Unit tests for priority scoring, water-point access policy and water-point validation.
+### Offline fault reporting
 
-### Deliberately out of the first MVP
+The fault-report form stores account-scoped drafts and evidence in the browser’s IndexedDB. When a report is submitted without connectivity, it is saved in a persistent queue and submitted automatically when the app can reach the backend. The authenticated app shell starts sync on launch, connectivity recovery, focus and visibility; supported browsers can also use Background Sync. Users can request a sync manually.
 
-SMS/USSD, WhatsApp, live technician matching, AI diagnosis, IoT telemetry, parts inventory and payments. Add these only after the core workflow is validated.
+Reports show whether they are drafts, pending, syncing, synced, failed or waiting for authentication. A report is shown as submitted only after the server acknowledges it and returns its report reference. The server uses an idempotency key so retries do not create duplicate records.
+
+Offline use has limits: the authenticated report page and permitted water-point choices must first be loaded online. Drafts and evidence stay in the current browser profile, are not encrypted by the application, and may be removed by browser storage cleanup. They do not sync between devices. Use separate browser profiles on shared devices and delete local reports before handing a profile to someone else. See [fault reporting](docs/FAULT_REPORTING.md) and [security](docs/SECURITY.md) for details.
 
 ## Technology
 
 - Next.js App Router and React
-- TypeScript
-- PostgreSQL
-- Prisma ORM 7 with the PostgreSQL driver adapter
+- TypeScript and Tailwind CSS
+- PostgreSQL with Prisma ORM 7 and the PostgreSQL driver adapter
 - Better Auth
-- Tailwind CSS 4
-- Zod validation
-- Vitest
-- Playwright for browser end-to-end tests
-
-Prisma 7 is used here because the current Prisma Better Auth guide documents the Prisma adapter path against Prisma 7. Prisma 8 is a release candidate in the current documentation and the Prisma guide notes that the Better Auth Prisma adapter path is not yet available for Prisma 8.
+- Zod
+- Vitest and Playwright
 
 ## Requirements
 
-- Node.js 24 LTS recommended (Node 22.12+ also meets the current Prisma Better Auth guide requirements).
-- pnpm 10 or newer.
-- Docker Desktop or a local PostgreSQL 16/17 database.
+- Node.js 22.13 or newer
+- pnpm 10.28.0
+- PostgreSQL 17 for the included Docker Compose setup, or a compatible PostgreSQL service
 
-## Quick start (Windows / PowerShell or Linux / macOS)
+## Run locally
 
-1. Install dependencies:
-
-   ```bash
-   corepack enable
-   pnpm install
-   ```
-
-2. Create your environment file:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-   On PowerShell:
+1. Install dependencies and create a local environment file:
 
    ```powershell
+   corepack enable
+   pnpm install --frozen-lockfile
    Copy-Item .env.example .env
    ```
 
-3. Generate a secret and update `.env`:
+2. Set `BETTER_AUTH_SECRET` and `NOTIFICATION_WORKER_SECRET` in `.env` to random secrets. For example, generate one with:
 
    ```bash
    openssl rand -base64 32
    ```
 
-   Set `BETTER_AUTH_SECRET` to the generated value. Set a strong `SEED_DEMO_PASSWORD` if you intend to load demo users. In production, configure `RESEND_API_KEY` and `RESEND_FROM_EMAIL` using a verified sender domain, and set `NOTIFICATION_WORKER_SECRET` for scheduled notification delivery. Local development prints email previews to the server terminal.
+   Set `SEED_DEMO_PASSWORD` if you plan to seed demo data. During local development, verification and recovery email links are printed in the server terminal when Resend is not configured.
 
-4. Start PostgreSQL with Docker:
+3. Start the local PostgreSQL database, generate Prisma Client and apply the committed migrations:
 
    ```bash
    docker compose up -d db
-   ```
-
-   The default local database URL is `postgresql://postgres:postgres@localhost:5432/majifix?schema=public`. Change it if your local database uses different credentials or a different port.
-
-5. Generate Prisma Client and apply the database migration:
-
-   ```bash
    pnpm db:generate
+   pnpm db:deploy
    ```
 
-   For a brand-new database with no migration history, create the initial migration once:
+   The default database URL in `.env.example` matches the included Compose service. Change `DATABASE_URL` if you use another local database. For Prisma migrations on a hosted database, `DIRECT_URL` can provide the direct, non-pooled connection.
 
-   ```bash
-   pnpm db:migrate --name init
-   ```
-
-   If your project already has an initial migration, keep it and create a new named migration for each schema change. For Phase 7:
-
-   ```bash
-   pnpm db:migrate --name add_notification_system
-   pnpm db:generate
-   ```
-
-   Phase 8 changes no database schema, so it does not require a migration. Keep the existing initial and Phase 7 migrations.
-
-6. (Optional) Seed clearly labelled demo data:
+4. Optionally create synthetic demo accounts and records:
 
    ```bash
    pnpm db:seed
    ```
 
-7. Start the development server:
+5. Start the application:
 
    ```bash
    pnpm dev
    ```
 
-8. Open `http://localhost:3000`.
+6. Open [http://localhost:3000](http://localhost:3000).
 
-## Account approval and administrator bootstrap
-
-1. Public registration creates a `PENDING` community account. It cannot access protected application pages.
-2. The user verifies their email using the link sent by MajiFix.
-3. The first administrator is bootstrapped through the trusted CLI command below. The email must already be verified.
-4. The administrator signs in and opens Team Access to activate other verified accounts and assign their roles.
-5. Suspending an account requires a reason and immediately revokes all its sessions.
-
-To create the first production administrator:
-
-1. Register the intended administrator through the normal registration page and verify the email address.
-2. Connect to the production database from a trusted deployment/operations environment.
-3. Run `pnpm admin:promote admin@example.com` with the registered email address.
-4. Sign in and use the Team page to activate the remaining operational accounts.
-
-Never expose this command through a public route or run it with an untrusted email address. The command writes an audit record and activates the verified account.
-
-The promotion script writes an audit record. Never expose this command through a public route or run it with an untrusted email address.
-
-## Demo accounts
-
-After seeding, the following accounts are created. All use the password set in `SEED_DEMO_PASSWORD`.
+The seed script creates these local demo accounts. All four use the password in `SEED_DEMO_PASSWORD`:
 
 | Role | Email |
 | --- | --- |
-| Admin | `admin@demo.majifix.local` |
+| Administrator | `admin@demo.majifix.local` |
 | Operator | `operator@demo.majifix.local` |
 | Technician | `technician@demo.majifix.local` |
 | Community reporter | `community@demo.majifix.local` |
 
-These accounts are for local demonstration only. Do not seed them into a public production environment.
+Never seed demo accounts into a public production environment.
 
-## Core workflow
+## Roles and workflow
 
-1. An authenticated community member selects a registered water point and submits a fault.
-2. The priority engine scores the report using people affected, service to a school or health facility, downtime, alternative water availability and full service interruption.
-3. An operator assesses and approves or rejects the report with notes.
-4. An operator assigns an available technician.
-5. The technician records work progress and marks the repair completed.
-6. The status moves to `AWAITING_CONFIRMATION`.
-7. The reporter or an authorised operator confirms whether water service has returned.
-8. Only a positive confirmation changes the fault to `RESTORED` and updates the water point to `OPERATIONAL`. A negative confirmation reopens the report.
+- **Community reporters** submit faults and follow their own reports. They can confirm restoration for reports they submitted.
+- **Operators** manage assigned water points, assess reports and coordinate repairs.
+- **Technicians** work on jobs assigned to them and record repair progress. They cannot confirm restoration.
+- **Administrators** have platform-wide operational access and manage accounts and roles.
 
-## Priority rules
+A typical report moves from `REPORTED` through assessment, approval, assignment and repair to `AWAITING_CONFIRMATION`. Only a positive restoration confirmation moves it to `RESTORED` and updates the water point to `OPERATIONAL`. Access and state transitions are enforced on the server.
 
-| Signal | Points |
-| --- | ---: |
-| 50–199 people affected | 1 |
-| 200–499 people affected | 2 |
-| 500+ people affected | 3 |
-| School served | 2 |
-| Health facility served | 3 |
-| 6–23 hours downtime | 1 |
-| 24–71 hours downtime | 2 |
-| 72+ hours downtime | 3 |
-| No alternative water available | 2 |
-| All service interrupted | 2 |
+### First administrator
 
-- `CRITICAL`: 8 or more points.
-- `HIGH`: 4–7 points.
-- `NORMAL`: 0–3 points.
-
-The score is a transparent triage aid, not a scientific measure of harm or an automated diagnosis. An authorised operator or administrator can override a report priority by selecting a new level and recording a reason. The override is recorded in the repair timeline and audit log.
-
-## Roles and access
-
-- `COMMUNITY`: create reports, view own reports and confirm restoration only on own report.
-- `TECHNICIAN`: view assigned reports and update the repair stages assigned to them. Technicians cannot confirm restoration.
-- `OPERATOR`: manage water points, assess reports, assign technicians, update repair workflow and confirm restoration.
-- `ADMIN`: same operational access as operator plus team and account administration.
-
-New self-registered accounts default to `COMMUNITY` and `PENDING`. They must verify their email and receive administrator activation before they can create a session. Role and account status are server-controlled fields and cannot be supplied during public registration. Account status changes and role changes revoke existing sessions. The platform prevents demoting or suspending the last active administrator.
-
-## Quality checks
+For a local demo, `pnpm db:seed` creates an active administrator account. For a real environment, register the intended administrator through the app, verify that email, then promote the account from a trusted environment connected to that environment’s database:
 
 ```bash
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm build
+pnpm admin:promote admin@example.com
 ```
 
-The project includes unit tests for priority scoring and access-control policies. Before production, add browser-based end-to-end tests for the complete multi-role workflow and test authentication/database transactions against a disposable PostgreSQL test database. Run `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` after installing dependencies and applying migrations.
+The command requires an already verified account and writes an audit record. The administrator can then activate other verified accounts and assign their roles from Team Access. Never run this command with an untrusted address or expose it through a public route.
 
-## Deployment outline
+## Checks and tests
 
-1. Provision managed PostgreSQL with automated backups and TLS.
-2. Deploy the Next.js app to a Node.js-compatible host (Vercel, Render, Railway or a managed container host).
-3. Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` in the hosting environment. Use a unique secret per environment.
-4. Run `pnpm db:deploy` as a release step before serving the new application version.
-5. Run `pnpm build` and `pnpm start`.
-6. Configure a custom domain and HTTPS.
-7. Disable demo seeding and remove demo accounts before public launch.
-8. Configure Resend with a verified sender domain before opening public registration.
-9. Configure the exact production origin in `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL` and `BETTER_AUTH_TRUSTED_ORIGINS`.
-10. Set up error monitoring, structured logs, backups, restore drills and an incident contact.
-
-Do not run `prisma migrate dev` against production. Use `prisma migrate deploy`.
-
-## Security and operational work before a real pilot
-
-This repository is a substantial MVP foundation, not a security certification or a completed field deployment. Before collecting real community data:
-
-- Validate email delivery, account approval and password recovery with the production email provider.
-- Add rate limiting to public write endpoints in addition to the Better Auth authentication endpoints.
-- Add CSRF/origin review, security headers, abuse monitoring and upload controls before accepting evidence files.
-- Review data minimisation, retention, consent and Kenya Data Protection Act obligations.
-- Add explicit operator scope restrictions by assigned county/water point.
-- Add full status-transition policy tests and end-to-end tests.
-- Validate the priority rules with local water operators and communities.
-- Confirm water-point ownership, permissions and applicable regulatory requirements before a pilot.
-- Use a pilot to measure reporting delay, assignment time, response time, repair duration, downtime, restoration rate and repeat failures.
-
-## Repository map
-
-```text
-majifix/
-├── prisma/              # Database schema and seed data
-├── public/              # Static assets
-├── src/
-│   ├── app/              # Routes, pages and auth API handler
-│   ├── components/       # Shared UI and auth components
-│   ├── generated/        # Generated Prisma Client (created by db:generate)
-│   └── lib/              # Auth, database, validation, business rules and actions
-├── .env.example
-├── docker-compose.yml
-├── Dockerfile
-├── prisma.config.ts
-└── README.md
-```
-
-## Documentation
-
-- [Product requirements](docs/PRODUCT_REQUIREMENTS.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Data model](docs/DATA_MODEL.md)
-- [Workflows and state transitions](docs/WORKFLOWS.md)
-- [Server actions and authentication routes](docs/API.md)
-- [Deployment guide](docs/DEPLOYMENT.md)
-- [Security checklist](docs/SECURITY.md)
-- [Authentication and account access](docs/AUTHENTICATION.md)
-- [Water-point registry](docs/WATER_POINTS.md)
-- [Fault reporting and prioritisation](docs/FAULT_REPORTING.md)
-- [Repair management](docs/REPAIR_MANAGEMENT.md)
-- [Analytics](docs/ANALYTICS.md)
-- [Notifications](docs/NOTIFICATIONS.md)
-- [User experience and accessibility](docs/USER_EXPERIENCE.md)
-- [Testing strategy](docs/TESTING.md)
-- [Demo walkthrough](docs/DEMO_GUIDE.md)
-- [Operations runbook](docs/OPERATIONS.md)
-
-## Product status
-
-The generated repository provides the initial full-stack MVP code and operational workflow. It has not been connected to your production database, deployed, independently penetration-tested or field-validated. Run the quality checks in your environment, then work through the pre-pilot checklist before real use.
-
-## Repair management
-
-See [`docs/REPAIR_MANAGEMENT.md`](docs/REPAIR_MANAGEMENT.md) for technician assignment, job acceptance, cost estimates, delay tracking, evidence handling and restoration handover.
-
-## Analytics
-
-MajiFix includes role-scoped operational analytics. Administrators see platform-wide activity, operators see their assigned water points, technicians see their assigned repair work, and community users see their own submitted reports. Date filters use `Africa/Nairobi` calendar dates. See [`docs/ANALYTICS.md`](docs/ANALYTICS.md) for metric definitions, access scope, data limitations and verification steps.
-
-## Notifications
-
-MajiFix includes an in-app notification centre, per-user delivery preferences, and an authenticated email dispatch endpoint. See [Notification documentation](docs/NOTIFICATIONS.md) for event coverage, the named Phase 7 migration command, and scheduler setup.
-
-## Phase 8: testing and security
-
-Run the standard checks:
+Run the local quality checks:
 
 ```bash
 pnpm typecheck
@@ -308,22 +121,52 @@ pnpm build
 pnpm security:audit
 ```
 
-PostgreSQL integration tests use a separate disposable database whose name ends in `_test` or `-test`. Copy `.env.test.example` to `.env.test`, set `TEST_DATABASE_URL` and `DATABASE_URL` to that test database, apply the existing migrations to it, then run `pnpm test:integration`.
+### PostgreSQL integration tests
 
-Install Playwright Chromium with `pnpm exec playwright install chromium`. Copy `.env.test.example` to `.env.test`, point `DATABASE_URL` at the disposable test database, set `TEST_ENV_FILE=.env.test`, and seed the test database before running `pnpm test:e2e`. The full workflow test uses a fresh seeded fault report and changes it to `RESTORED`.
+Integration tests require a **disposable** PostgreSQL database whose name ends in `_test` or `-test`. Configure `TEST_DATABASE_URL` in `.env.test`, apply the committed migrations to that database, then run:
 
-Data retention is dry-run by default. Run `pnpm db:retention:report` to inspect eligible records. Only run `pnpm db:retention:execute` after review. Production deletion also requires `RETENTION_MAINTENANCE_CONFIRM=DELETE_EXPIRED_DATA`. Fault, repair, evidence and audit records are excluded from automatic deletion.
+```bash
+pnpm test:integration
+```
 
-Read [Testing](docs/TESTING.md), [Security](docs/SECURITY.md) and [Privacy](/privacy) before a pilot.
+The test suite refuses database names that do not match the disposable-test suffix. Do not point it at production or a database containing data you need.
 
-## Phase 9: interface and user experience
+### Browser tests
 
-Phase 9 refreshes the public landing page, shared application navigation and dashboard presentation. The navigation adapts to desktop and mobile screens and only displays links relevant to each role. Server-side access checks remain the source of truth for permissions.
+Install Chromium once:
 
-The interface includes a skip-to-content link, keyboard focus styles, active-route indicators, reduced-motion support, responsive forms and horizontally scrollable data tables on small screens. No Prisma schema changes were needed.
+```bash
+pnpm exec playwright install chromium
+```
 
-See [User experience](docs/USER_EXPERIENCE.md) for navigation and accessibility behavior.
+The browser tests use `.env.test`. They expect the app at the configured `E2E_BASE_URL` (the example file uses `http://127.0.0.1:3000`), so start `pnpm dev` in one terminal and run this in another:
 
-## Deployment and production readiness
+```bash
+pnpm test:e2e
+```
 
-See the [deployment guide](docs/DEPLOYMENT.md) and [operations runbook](docs/OPERATIONS.md). The project includes a Vercel configuration, multi-stage Dockerfile, production Docker Compose file, database readiness endpoint, production environment preflight and GitHub Actions quality workflow. Production deployment still requires your hosting account, Neon production credentials, verified Resend sender, domain and backup policy. Confirm that the committed migration history matches the production database before release.
+Authenticated role and offline-report tests need active, verified test accounts. Account-switch coverage needs two community accounts. The full repair workflow also needs a fresh `E2E_WORKFLOW_FAULT_ID`. Tests that require missing credentials are skipped; a skipped test has not verified that behavior.
+
+## Deployment
+
+Use a Node.js-compatible host and managed PostgreSQL. Set production secrets through the hosting provider’s encrypted environment settings, run `pnpm db:deploy` as a controlled release step, then build and start the app. Never run `prisma migrate dev` against production. Review the detailed [deployment guide](docs/DEPLOYMENT.md) and [operations runbook](docs/OPERATIONS.md) before release.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Authentication and accounts](docs/AUTHENTICATION.md)
+- [API and server actions](docs/API.md)
+- [Data model](docs/DATA_MODEL.md)
+- [Fault reporting and offline behavior](docs/FAULT_REPORTING.md)
+- [Repair management](docs/REPAIR_MANAGEMENT.md)
+- [Water-point registry](docs/WATER_POINTS.md)
+- [Notifications](docs/NOTIFICATIONS.md)
+- [Analytics](docs/ANALYTICS.md)
+- [Security and local storage](docs/SECURITY.md)
+- [Testing strategy](docs/TESTING.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Operations](docs/OPERATIONS.md)
+- [User experience and accessibility](docs/USER_EXPERIENCE.md)
+- [Privacy notice](/privacy)
+
+MajiFix is an application foundation, not a security certification or a field-validated service. Review access, privacy, data-retention and operational requirements before using real community data.
