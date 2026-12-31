@@ -10,7 +10,7 @@ Browser (mobile or desktop)
         v
 Next.js App Router
   |-- Server Components: dashboard, registry, report details, analytics
-  |-- Client Components: authentication forms, sign-out interaction
+  |-- Client Components: authentication, offline fault-report form, queue and sync status
   |-- Server Actions: validated and role-checked mutations
   |-- Better Auth: sign-up, sign-in, session handling
         |
@@ -25,6 +25,8 @@ PostgreSQL
   |-- restoration confirmations
   |-- audit records
 ```
+
+The browser keeps account-scoped fault-report drafts and pending submissions, including evidence Blobs, in the existing IndexedDB database. The authenticated app shell runs foreground synchronisation; a service worker can process owner-tagged Background Sync events where supported. PostgreSQL remains authoritative, and a local report is only marked submitted after the sync endpoint returns its server reference.
 
 ## Architectural decisions
 

@@ -3,6 +3,7 @@ import { Droplet } from "lucide-react";
 import { getSession } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { AppNavigation } from "@/components/app-navigation";
+import { FaultReportSync } from "@/components/fault-report-sync";
 
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -24,7 +25,10 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main id="main-content" className="shell" tabIndex={-1}>
-        <div className="container">{children}</div>
+        <div className="container">
+          {signedInUser && <FaultReportSync key={signedInUser.id} owner={signedInUser.id} />}
+          {children}
+        </div>
       </main>
       <footer className="site-footer">
         <div className="container footer-wrap">

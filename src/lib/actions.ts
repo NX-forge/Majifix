@@ -6,15 +6,15 @@ import { AccountStatus, FaultStatus, PriorityLevel, UserRole, WaterPointStatus }
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth-guard";
 import { canConfirmRestoration, wouldRemoveLastActiveAdministrator } from "@/lib/access-control";
-import { calculatePriority } from "@/lib/priority";
-import { canManageFault, canSubmitFault } from "@/lib/fault-access";
+import { canManageFault } from "@/lib/fault-access";
 import { validateFaultEvidence, type ValidatedFaultEvidence } from "@/lib/fault-evidence";
-import { faultReportSchema, waterPointSchema, waterPointStatusChangeSchema } from "@/lib/validators";
+import { waterPointSchema, waterPointStatusChangeSchema } from "@/lib/validators";
 import { canManuallySetWaterPointStatus, deriveWaterPointStatusFromActiveFaults } from "@/lib/water-point-policy";
 import { canManageRepair, canTechnicianRespondToAssignment, canTechnicianWorkOnRepair, isTechnicianRepairTransitionAllowed, isRepairCostCleared, isValidRepairEstimate, isValidRepairNote, technicianCoversAreas } from "@/lib/repair-policy";
 import { repairAssignmentDecisionSchema, repairCostDecisionSchema, repairDelaySchema, repairEstimateSchema, resolveRepairDelaySchema } from "@/lib/repair-validators";
 import { safelyNotifyFaultParticipants, safelyNotifyUsers } from "@/lib/notifications/service";
 import { consumeUserActionRateLimit } from "@/lib/security/action-rate-limit";
+import { createFaultReport } from "@/lib/fault-report-service";
 
 function formString(formData: FormData, key: string) { return String(formData.get(key) ?? ""); }
 
@@ -24,8 +24,6 @@ async function enforceActionRateLimit(userId: string, action: string, limit = 60
   }
 }
 function formBool(formData: FormData, key: string) { return formData.get(key) === "on" || formData.get(key) === "true"; }
-function makeReference() { return `MF-${new Date().getFullYear()}-${crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`; }
-
 function readWaterPointForm(formData: FormData) {
   return {
     code: formString(formData, "code"),
@@ -161,139 +159,22 @@ export async function updateWaterPointStatusAction(formData: FormData) {
 
 export async function createFaultReportAction(formData: FormData) {
   const { user } = await requireUser();
-  if (!canSubmitFault(user.role)) redirect("/dashboard?error=forbidden");
+  const result = await createFaultReport({ actor: user, formData });
 
-  const parsed = faultReportSchema.safeParse({
-    waterPointId: formString(formData, "waterPointId"),
-    category: formString(formData, "category"),
-    description: formString(formData, "description"),
-    peopleAffected: formString(formData, "peopleAffected"),
-    downtimeHours: formString(formData, "downtimeHours"),
-    allServiceInterrupted: formBool(formData, "allServiceInterrupted"),
-    alternativeWaterAvailable: formBool(formData, "alternativeWaterAvailable"),
-  });
-  if (!parsed.success) redirect("/faults/new?error=invalid");
-
-  let evidence: ValidatedFaultEvidence | null;
-  try {
-    evidence = await validateFaultEvidence(formData.get("evidence"));
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : "INVALID_EVIDENCE";
-    redirect(`/faults/new?error=${reason === "EVIDENCE_TOO_LARGE" ? "evidence-too-large" : reason === "EVIDENCE_EMPTY" ? "evidence-empty" : "unsupported-evidence"}`);
-  }
-
-  const pointWhere = {
-    id: parsed.data.waterPointId,
-    ...(user.role === "OPERATOR" ? { operatorId: user.id } : {}),
-  };
-  const point = await prisma.waterPoint.findFirst({ where: pointWhere });
-  if (!point) redirect("/faults/new?error=water-point-not-found");
-
-  const result = await prisma.$transaction(async (tx) => {
-    // Recheck ownership and duplicate submissions inside the write transaction.
-    const currentPoint = await tx.waterPoint.findFirst({ where: pointWhere });
-    if (!currentPoint) return { kind: "missing" as const };
-    const priority = calculatePriority({
-      peopleAffected: parsed.data.peopleAffected,
-      downtimeHours: parsed.data.downtimeHours,
-      servesSchool: currentPoint.servesSchool,
-      servesHealthFacility: currentPoint.servesHealthFacility,
-      alternativeWaterAvailable: parsed.data.alternativeWaterAvailable,
-      allServiceInterrupted: parsed.data.allServiceInterrupted,
-    });
-
-    const duplicate = await tx.faultReport.findFirst({
-      where: {
-        reporterId: user.id,
-        waterPointId: currentPoint.id,
-        category: parsed.data.category,
-        status: { notIn: ["RESTORED", "REJECTED", "CANCELLED"] },
-        createdAt: { gte: new Date(Date.now() - 30 * 60 * 1000) },
-      },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, reference: true },
-    });
-    if (duplicate) return { kind: "duplicate" as const, reference: duplicate.reference };
-
-    // Atomic fixed-window throttle: concurrent submissions cannot exceed 10 per user per hour.
-    const now = new Date();
-    const windowCutoff = new Date(now.getTime() - 60 * 60 * 1000);
-    await tx.faultSubmissionWindow.upsert({
-      where: { userId: user.id },
-      create: { userId: user.id, windowStartedAt: now, count: 0 },
-      update: { updatedAt: now },
-    });
-    await tx.faultSubmissionWindow.updateMany({
-      where: { userId: user.id, windowStartedAt: { lt: windowCutoff } },
-      data: { windowStartedAt: now, count: 0 },
-    });
-    const throttleUpdate = await tx.faultSubmissionWindow.updateMany({
-      where: { userId: user.id, windowStartedAt: { gte: windowCutoff }, count: { lt: 10 } },
-      data: { count: { increment: 1 } },
-    });
-    if (throttleUpdate.count !== 1) return { kind: "rate-limited" as const };
-
-    const created = await tx.faultReport.create({
-      data: {
-        ...parsed.data,
-        reference: makeReference(),
-        reporterId: user.id,
-        priority: priority.level,
-        priorityScore: priority.score,
-        priorityFactors: priority.factors,
-        updates: { create: { authorId: user.id, status: "REPORTED", notes: "Fault report submitted." } },
-      },
-    });
-
-    if (evidence) {
-      await tx.faultEvidence.create({
-        data: {
-          faultReportId: created.id,
-          uploadedById: user.id,
-          originalName: evidence.originalName,
-          mimeType: evidence.mimeType,
-          sizeBytes: evidence.sizeBytes,
-          data: Buffer.from(evidence.data),
-        },
-      });
-    }
-
-    const activeFaults = await tx.faultReport.findMany({
-      where: { waterPointId: currentPoint.id, status: { notIn: ["RESTORED", "REJECTED", "CANCELLED"] } },
-      select: { allServiceInterrupted: true },
-    });
-    const nextStatus = deriveWaterPointStatusFromActiveFaults(activeFaults);
-    if (nextStatus && currentPoint.status !== nextStatus) {
-      await tx.waterPoint.update({ where: { id: currentPoint.id }, data: { status: nextStatus } });
-      await tx.waterPointStatusChange.create({
-        data: {
-          waterPointId: currentPoint.id,
-          previousStatus: currentPoint.status,
-          newStatus: nextStatus,
-          reason: `Automatically recalculated after fault report ${created.reference}.`,
-          changedById: user.id,
-        },
-      });
-    }
-
-    await tx.auditLog.create({
-      data: {
-        actorId: user.id,
-        actorEmail: user.email,
-        action: "FAULT_REPORTED",
-        entityType: "FaultReport",
-        entityId: created.id,
-        metadata: { reference: created.reference, priority: priority.level, priorityScore: priority.score, evidenceAttached: Boolean(evidence) },
-      },
-    });
-    return { kind: "created" as const, id: created.id };
-  });
-
+  if (result.kind === "forbidden") redirect("/dashboard?error=forbidden");
+  if (result.kind === "invalid") redirect("/faults/new?error=invalid");
+  if (result.kind === "evidence-too-large") redirect("/faults/new?error=evidence-too-large");
+  if (result.kind === "evidence-empty") redirect("/faults/new?error=evidence-empty");
+  if (result.kind === "unsupported-evidence") redirect("/faults/new?error=unsupported-evidence");
   if (result.kind === "missing") redirect("/faults/new?error=water-point-not-found");
   if (result.kind === "rate-limited") redirect("/faults/new?error=rate-limited");
   if (result.kind === "duplicate") redirect(`/faults/new?duplicate=${encodeURIComponent(result.reference)}`);
+  if (result.kind === "invalid-submission-id" || result.kind === "idempotency-conflict") redirect("/faults/new?error=invalid");
+  if (result.kind !== "created" && result.kind !== "already-created") redirect("/faults/new?error=invalid");
 
-  await safelyNotifyFaultParticipants(result.id, { type: "FAULT_UPDATE", title: "Fault report received", message: "Your fault report has been received and is awaiting review." });
+  if (result.kind === "created") {
+    await safelyNotifyFaultParticipants(result.id, { type: "FAULT_UPDATE", title: "Fault report received", message: "Your fault report has been received and is awaiting review." });
+  }
   revalidatePath("/dashboard");
   revalidatePath("/faults");
   revalidatePath("/water-points");
